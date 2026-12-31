@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#222933"/>
+      <stop offset="100%" stop-color="#11151a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#d9822b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="rgba(245,166,35,0.32)" stroke-width="6" stroke-dasharray="26 16"/>
+  <circle cx="256" cy="256" r="160" fill="none" stroke="rgba(76,212,240,0.22)" stroke-width="3"/>
+  <!-- 双侧重炮臂 -->
+  <rect x="88" y="168" width="58" height="176" rx="14" fill="#3a434f" stroke="#111418" stroke-width="8"/>
+  <rect x="366" y="168" width="58" height="176" rx="14" fill="#3a434f" stroke="#111418" stroke-width="8"/>
+  <rect x="104" y="112" width="26" height="68" rx="6" fill="#5e6b7a"/>
+  <rect x="382" y="112" width="26" height="68" rx="6" fill="#5e6b7a"/>
+  <!-- 核心重甲 -->
+  <polygon points="256,104 358,162 346,344 256,408 166,344 154,162" fill="url(#gold)" stroke="#14181e" stroke-width="10"/>
+  <polygon points="256,136 322,176 312,320 256,368 200,320 190,176" fill="#2c333d"/>
+  <!-- 发光驾驶舱护目镜 -->
+  <polygon points="256,192 312,226 296,268 216,268 200,226" fill="#4cd4f0"/>
+  <polygon points="256,204 294,226 286,246 226,246 218,226" fill="#d8fbff" opacity="0.8"/>
+  <!-- 胸口核心 -->
+  <rect x="228" y="294" width="56" height="16" rx="8" fill="#ffd166"/>
+</svg>
