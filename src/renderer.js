@@ -1876,17 +1876,10 @@ window.MG = window.MG || {};
       const placed = [];
 
       const touch = MG.Touch && MG.Touch.enabled;
-      const avoidRects = [
-        { x1: 0, y1: 0, x2: 260, y2: 175 },
-        { x1: w - 205, y1: 0, x2: w, y2: 210 },
-        { x1: cx - 175, y1: 0, x2: cx + 175, y2: 86 },
-      ];
-      if (touch) {
-        avoidRects.push({ x1: 0, y1: h - 200, x2: 220, y2: h });
-        avoidRects.push({ x1: w - 290, y1: h - 180, x2: w, y2: h });
-      } else {
-        avoidRects.push({ x1: cx - 235, y1: h - 98, x2: cx + 235, y2: h });
-      }
+      const safeLeft = touch ? 226 : 44;
+      const safeRight = touch ? w - 210 : w - 44;
+      const safeTop = h < 500 ? 64 : 92;
+      const safeBottom = h < 500 ? h - 52 : h - 108;
 
       for (const g of guides) {
         const sx = (g.x - game.camera.x) * game.camera.zoom + cx;
@@ -1899,19 +1892,27 @@ window.MG = window.MG || {};
         const ty = sin !== 0 ? maxRy / Math.abs(sin) : Infinity;
         const t = Math.min(tx, ty);
         let gx = U.clamp(cx + cos * t, pad, w - pad);
-        let gy = U.clamp(cy + sin * t, 96, h - 92);
+        let gy = U.clamp(cy + sin * t, safeTop, safeBottom);
 
-        for (const r of avoidRects) {
-          if (gx > r.x1 - 22 && gx < r.x2 + 22 && gy > r.y1 - 16 && gy < r.y2 + 16) {
-            if (r.y1 > h * 0.5) gy = Math.max(96, r.y1 - 26);
-            else gy = Math.min(h - 96, r.y2 + 26);
+        // 在紧凑手机屏幕上，把指示器贴合在四周安全边框轨道，绝不挡在机甲头顶或技能圆键后
+        if (touch) {
+          if (gy < 185 && gx < safeLeft) gx = safeLeft;
+          if (gy < 195 && gx > safeRight) gy = Math.max(gy, 200);
+          if (gy > h - 175 && gx < 220) gy = h - 186;
+          if (gy > h - 165 && gx > w - 300) gy = h - 178;
+          if (gy < 86 && Math.abs(gx - cx) < 150) {
+            gx = gx >= cx ? cx + 158 : cx - 158;
+            gy = 66;
           }
+        } else if (gy > h - 108 && Math.abs(gx - cx) < 240) {
+          gy = h - 114;
         }
+
         for (let pass = 0; pass < 3; pass++) {
           for (const prev of placed) {
-            if (Math.abs(gx - prev.x) < 78 && Math.abs(gy - prev.y) < 34) {
+            if (Math.abs(gx - prev.x) < 82 && Math.abs(gy - prev.y) < 34) {
               gy = prev.y + (gy >= cy ? -38 : 38);
-              gy = U.clamp(gy, 98, h - 98);
+              gy = U.clamp(gy, safeTop, safeBottom);
             }
           }
         }
@@ -1931,7 +1932,7 @@ window.MG = window.MG || {};
         const dm = Math.round(g.dist / C.PX_PER_METER);
         ctx.font = '700 11px "Consolas", "Microsoft YaHei UI", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(0,0,0,0.86)';
+        ctx.fillStyle = 'rgba(0,0,0,0.88)';
         ctx.fillText(`${g.label} ${dm}m`, 1, 20);
         ctx.fillStyle = g.color;
         ctx.fillText(`${g.label} ${dm}m`, 0, 19);

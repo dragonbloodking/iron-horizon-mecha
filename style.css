@@ -1072,8 +1072,12 @@ body.touch-mode .hud-bottom-center {
 }
 
 body.touch-mode .toast {
-  bottom: auto;
-  top: 76px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  top: auto;
+  font-size: 11px;
+  padding: 5px 12px;
+  max-width: 44vw;
+  text-align: center;
 }
 
 .touch-controls {
@@ -1306,6 +1310,13 @@ body.touch-mode .toast {
 
 /* 手机横屏矮屏幕自适应：一屏完整呈现机甲预览与出击按钮，绝不出现滚动条 */
 @media (max-height: 520px) {
+  .upgrade-cards {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px;
+  }
+  .wide-card {
+    width: min(760px, 94vw);
+  }
   .overlay {
     padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   }
