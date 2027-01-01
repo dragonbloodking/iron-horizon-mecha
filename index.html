@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#15171a" />
+  <meta name="theme-color" content="#18181c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,296 +11,208 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <title>铁骸无界 — 无限地图机甲战</title>
+  <title>铁骸无界</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- 损伤与状态暗角叠加层 -->
   <div id="damage-vignette" class="vignette hidden"></div>
-  <div id="heat-vignette" class="vignette hidden"></div>
   <div id="emp-flash" class="screen-flash hidden"></div>
 
-  <!-- 顶部战术 HUD -->
+  <!-- 战斗内极简高可读 HUD（无多余杂项，视野通透） -->
   <header id="hud" class="hidden">
-    <div class="hud-top-left">
-      <div class="panel stat-card">
-        <div class="bar-group">
-          <div class="bar-label">
-            <span>装甲 HULL</span>
-            <span id="hull-text" class="mono">120 / 120</span>
-          </div>
-          <div class="bar-track hull-track">
-            <div id="hull-ghost" class="bar-ghost"></div>
-            <div id="hull-fill" class="bar-fill hull-fill"></div>
-          </div>
-        </div>
-        <div class="bar-group">
-          <div class="bar-label">
-            <span>护盾 SHIELD</span>
-            <span id="shield-text" class="mono">60 / 60</span>
-          </div>
-          <div class="bar-track shield-track">
-            <div id="shield-fill" class="bar-fill shield-fill"></div>
-          </div>
-        </div>
-        <div class="bar-group">
-          <div class="bar-label">
-            <span id="heat-label">热量 HEAT</span>
-            <span id="heat-text" class="mono">0%</span>
-          </div>
-          <div class="bar-track heat-track">
-            <div class="heat-sweet-zone"></div>
-            <div id="heat-fill" class="bar-fill heat-fill"></div>
-          </div>
-        </div>
+    <div class="hud-left">
+      <div class="hp-bar-box">
+        <div id="hp-ghost" class="hp-ghost"></div>
+        <div id="hp-fill" class="hp-fill"></div>
+        <span id="hp-text" class="bar-num">32 / 32</span>
       </div>
-
-      <div class="panel xp-card">
-        <div class="xp-row">
-          <span class="lvl-badge">LV <b id="lvl-text" class="mono">1</b></span>
-          <span id="scrap-text" class="mono muted">合金 0</span>
-        </div>
-        <div class="bar-track xp-track">
-          <div id="xp-fill" class="bar-fill xp-fill"></div>
-        </div>
+      <div class="xp-bar-box">
+        <div id="xp-fill" class="xp-fill"></div>
+        <span id="lvl-text" class="bar-num">LV.1</span>
       </div>
-
-      <!-- 土豆兄弟式 6 槽浮游武器挂点栏 -->
-      <div id="weapon-dock" class="weapon-dock"></div>
+      <div class="coin-row">
+        <span class="coin-dot"></span>
+        <b id="coin-text">30</b>
+        <span id="bag-text" class="bag-badge hidden">+0 储蓄</span>
+      </div>
     </div>
 
-    <!-- 顶部中央：方向罗盘与距离 -->
-    <div class="hud-top-center">
-      <div class="panel compass-strip">
-        <div class="compass-row">
-          <span class="tag biome-tag" id="biome-name">铁锈荒原</span>
-          <span class="mono coord-text" id="coord-text">000, 000</span>
-          <span class="mono dist-text" id="dist-text">距离基地 0m</span>
-        </div>
-        <div class="compass-row sub-row">
-          <span class="threat-badge" id="threat-badge">威胁 I</span>
-          <span class="mono muted" id="time-text">00:00</span>
-          <span class="mono accent" id="kills-text">击毁 0</span>
-          <span class="mono gold" id="score-text">0</span>
-        </div>
-      </div>
-      <!-- 领主血条（触发时显示） -->
-      <div id="boss-hud" class="panel boss-bar hidden">
-        <div class="boss-title-row">
-          <span class="boss-icon">◆</span>
-          <span id="boss-name">领主·铁幕巨兽</span>
-          <span id="boss-hp-text" class="mono">0 / 0</span>
-        </div>
-        <div class="bar-track boss-track">
-          <div id="boss-hp-fill" class="bar-fill boss-fill"></div>
-        </div>
-      </div>
-      <!-- 中继占领进度 -->
-      <div id="capture-hud" class="panel capture-bar hidden">
-        <div class="bar-label">
-          <span id="capture-label">正在同步中继塔…</span>
-          <span id="capture-pct" class="mono">0%</span>
-        </div>
-        <div class="bar-track capture-track">
-          <div id="capture-fill" class="bar-fill capture-fill"></div>
+    <div class="hud-center">
+      <div id="wave-label" class="wave-title">第 1 波</div>
+      <div id="timer-text" class="wave-timer">20</div>
+      <div id="boss-hud" class="boss-hp-wrap hidden">
+        <div id="boss-name" class="boss-name">精英</div>
+        <div class="boss-hp-box">
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
         </div>
       </div>
     </div>
 
-    <!-- 右上角：战术雷达 -->
-    <div class="hud-top-right">
-      <div class="panel radar-wrap">
-        <canvas id="radar-canvas" width="168" height="168"></canvas>
-        <div class="radar-footer">
-          <span class="mono" id="seed-hud">#0000</span>
-          <div class="radar-actions">
-            <button id="btn-map" class="mini-btn" title="战术全图 (M / Tab)">地图</button>
-            <button id="btn-audio" class="mini-btn" title="静音/开启音效">音效</button>
-            <button id="btn-touch-toggle" class="mini-btn" title="切换触控摇杆">触控</button>
-            <button id="btn-pause" class="mini-btn" title="暂停 (Esc / P)">暂停</button>
-          </div>
-        </div>
+    <div class="hud-right">
+      <button id="btn-pause" type="button" class="pause-btn" title="暂停 (Esc)">❚❚</button>
+    </div>
+
+    <!-- PC 底部轻量技能提示（触屏模式自动隐藏） -->
+    <div class="pc-skill-bar">
+      <div class="pc-pill" id="pc-dash-pill">
+        <kbd>Space</kbd> 冲刺 <b id="pc-dash-cd"></b>
+      </div>
+      <div class="pc-pill" id="pc-skill-pill">
+        <kbd>Q</kbd> <span id="pc-skill-name">机体技</span> <b id="pc-skill-cd"></b>
       </div>
     </div>
 
-    <!-- 底部中央：技能与武器冷却 + 已装模块 -->
-    <div class="hud-bottom-center">
-      <div id="upgrades-strip" class="upgrades-strip"></div>
-      <div class="panel ability-bar">
-        <div class="ability-slot" id="slot-lmb">
-          <div class="ability-key">LMB</div>
-          <div class="ability-name" id="name-lmb">转管机炮</div>
-          <div class="ability-cd" id="cd-lmb"></div>
-        </div>
-        <div class="ability-slot" id="slot-rmb">
-          <div class="ability-key">RMB/E</div>
-          <div class="ability-name" id="name-rmb">追踪飞弹</div>
-          <div class="ability-cd" id="cd-rmb"></div>
-          <div class="ability-cd-text mono" id="cdt-rmb"></div>
-        </div>
-        <div class="ability-slot" id="slot-dash">
-          <div class="ability-key">SPACE</div>
-          <div class="ability-name">喷射闪避</div>
-          <div class="ability-cd" id="cd-dash"></div>
-          <div class="ability-cd-text mono" id="cdt-dash"></div>
-        </div>
-        <div class="ability-slot" id="slot-skill">
-          <div class="ability-key">Q</div>
-          <div class="ability-name" id="name-skill">过载散热</div>
-          <div class="ability-cd" id="cd-skill"></div>
-          <div class="ability-cd-text mono" id="cdt-skill"></div>
-        </div>
-        <div class="ability-slot" id="slot-vent">
-          <div class="ability-key">R</div>
-          <div class="ability-name">主动排热</div>
-          <div class="ability-cd" id="cd-vent"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 移动端多点触控双摇杆与技能键 -->
+    <!-- 移动端人体工学极简触控：左半屏悬浮移动摇杆 + 右下双大圆键（6把武器自动瞄准开火） -->
     <div id="touch-controls" class="touch-controls hidden">
-      <div id="joy-move-zone" class="joy-zone joy-left">
+      <div id="joy-move-zone" class="joy-zone">
         <div id="joy-move-base" class="joy-base">
           <div id="joy-move-knob" class="joy-knob"></div>
         </div>
-        <span class="joy-hint">移动</span>
       </div>
 
-      <div id="joy-aim-zone" class="joy-zone joy-right">
-        <div id="joy-aim-base" class="joy-base aim-base">
-          <div id="joy-aim-knob" class="joy-knob aim-knob"></div>
-        </div>
-        <span class="joy-hint">瞄准开火</span>
-      </div>
-
-      <div class="touch-actions">
-        <button id="tbtn-auto" type="button" class="touch-chip active">锁敌 ON</button>
-        <div class="touch-btn-grid">
-          <button id="tbtn-vent" type="button" class="tbtn tbtn-vent">
-            <span>排热</span>
-          </button>
-          <button id="tbtn-skill" type="button" class="tbtn tbtn-skill">
-            <span id="tname-skill">技能</span>
-            <b id="tcd-skill" class="tcd mono"></b>
-          </button>
-          <button id="tbtn-secondary" type="button" class="tbtn tbtn-sec">
-            <span id="tname-sec">副武</span>
-            <b id="tcd-secondary" class="tcd mono"></b>
-          </button>
-          <button id="tbtn-dash" type="button" class="tbtn tbtn-dash">
-            <span>闪避</span>
-            <b id="tcd-dash" class="tcd mono"></b>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 顶部/下方即时战术提示 -->
-    <div id="toast" class="toast hidden"></div>
-    <div id="boss-banner" class="boss-banner hidden"></div>
-  </header>
-
-  <!-- 标题界面 -->
-  <section id="title-screen" class="overlay">
-    <div class="title-card">
-      <div class="title-kicker">INFINITE MECHA EXPEDITION // 无界远征计划</div>
-      <h1 class="title-logo">铁骸<span>无界</span></h1>
-      <p class="title-sub">在无限延展的程序化战场上驾驶重型机甲，穿越五大生态扇区、占领中继信标、击毁领主巨兽，构筑你的终极火力配置。</p>
-
-      <div class="section-label">选择出击机体</div>
-      <div id="chassis-grid" class="chassis-grid"></div>
-
-      <div class="launch-row">
-        <div class="seed-box">
-          <label for="seed-input">战区种子</label>
-          <input id="seed-input" type="text" maxlength="12" placeholder="随机" />
-          <button id="btn-rand-seed" class="icon-btn" title="随机生成种子">↻</button>
-        </div>
-        <button id="btn-deploy" class="primary-btn">
-          <span>部署出击</span>
-          <small>DEPLOY</small>
+      <div class="touch-right-arc">
+        <button id="tbtn-skill" type="button" class="tbtn tbtn-skill">
+          <span id="tname-skill">过载</span>
+          <b id="tcd-skill" class="tcd"></b>
+        </button>
+        <button id="tbtn-dash" type="button" class="tbtn tbtn-dash">
+          <span>冲刺</span>
+          <b id="tcd-dash" class="tcd"></b>
         </button>
       </div>
-
-      <div class="title-footer">
-        <div class="controls-hint">
-          <span><kbd>WASD</kbd> 移动</span>
-          <span><kbd>鼠标</kbd> 瞄准</span>
-          <span><kbd>左键</kbd> 主炮</span>
-          <span><kbd>右键/E</kbd> 副武器</span>
-          <span><kbd>Space</kbd> 冲刺</span>
-          <span><kbd>Q</kbd> 战术技能</span>
-          <span><kbd>R</kbd> 排热</span>
-          <span><kbd>M</kbd> 扇区全图</span>
-        </div>
-        <div id="best-record" class="best-record mono"></div>
-      </div>
     </div>
-  </section>
 
-  <!-- 升级选择面板 -->
-  <section id="levelup-screen" class="overlay modal-overlay hidden">
-    <div class="modal-card wide-card">
-      <div class="modal-kicker">核心升级可用 // CHOOSE MODULE</div>
-      <h2 id="levelup-title">等级提升 LV 2</h2>
-      <p class="modal-sub">按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 或点击选择一项强化模块</p>
-      <div id="upgrade-cards" class="upgrade-cards"></div>
-    </div>
-  </section>
+    <div id="toast" class="toast hidden"></div>
+  </header>
 
-  <!-- 暂停面板 -->
-  <section id="pause-screen" class="overlay modal-overlay hidden">
-    <div class="modal-card">
-      <div class="modal-kicker">TACTICAL PAUSE</div>
-      <h2>行动已暂停</h2>
-      <div id="pause-stats" class="summary-grid"></div>
-      <div class="modal-actions">
-        <button id="btn-resume" class="primary-btn"><span>继续战斗</span></button>
-        <button id="btn-restart-pause" class="secondary-btn">重新部署</button>
-        <button id="btn-menu-pause" class="secondary-btn">返回机库</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 战术全图界面 -->
-  <section id="map-screen" class="overlay modal-overlay hidden">
-    <div class="modal-card map-modal">
-      <div class="map-modal-header">
+  <!-- 1. 选机甲主界面（实时动态机甲展示） -->
+  <section id="title-screen" class="screen">
+    <div class="hangar-box">
+      <div class="hangar-header">
         <div>
-          <div class="modal-kicker">SECTOR RECON MAP</div>
-          <h2>无限战区全图 <span id="map-seed-label" class="mono muted"></span></h2>
+          <h1 class="game-title">铁骸<span>无界</span></h1>
+          <p class="game-sub">机甲幸存者竞技场 · 挂载 6 把武器迎战 20 波敌潮</p>
         </div>
-        <button id="btn-close-map" class="secondary-btn">关闭 (M)</button>
+        <div id="best-record" class="best-tag"></div>
       </div>
-      <div class="map-frame">
-        <canvas id="sector-map-canvas" width="760" height="460"></canvas>
-      </div>
-      <div class="map-legend">
-        <span><i class="dot dot-player"></i>当前机体</span>
-        <span><i class="dot dot-base"></i>降落基地</span>
-        <span><i class="dot dot-relay"></i>中继信标</span>
-        <span><i class="dot dot-outpost"></i>采矿据点</span>
-        <span><i class="dot dot-supply"></i>补给仓</span>
-        <span><i class="dot dot-boss"></i>领主信号</span>
-        <span><i class="dot dot-wp"></i>自定义航点 (点击地图设置)</span>
+
+      <div id="chassis-grid" class="chassis-grid"></div>
+
+      <div class="hangar-footer">
+        <div class="ctrl-tip" id="ctrl-tip">
+          自动索敌开火 · 走位拾取绿色合金 · 每波结束逛商店凑羁绊升阶武器
+        </div>
+        <button id="btn-deploy" type="button" class="go-btn">开始出击</button>
       </div>
     </div>
   </section>
 
-  <!-- 战损结算界面 -->
-  <section id="gameover-screen" class="overlay modal-overlay hidden">
-    <div class="modal-card">
-      <div class="modal-kicker danger-kicker">SIGNAL LOST // 机体失联</div>
-      <h2>任务终止</h2>
+  <!-- 2. 波次结算升级选属性界面 -->
+  <section id="levelup-screen" class="screen modal-bg hidden">
+    <div class="levelup-box">
+      <div class="shop-top-bar">
+        <h2 id="levelup-title">升级！选择一项属性强化</h2>
+        <div class="shop-top-right">
+          <div class="coin-pill"><span class="coin-dot"></span><b id="lvl-coins">0</b></div>
+          <button id="btn-lvl-reroll" type="button" class="reroll-btn">刷新 - <span id="lvl-reroll-cost">2</span> <i class="coin-inline"></i></button>
+        </div>
+      </div>
+      <div id="levelup-cards" class="lvl-cards-grid"></div>
+    </div>
+  </section>
+
+  <!-- 3. 《土豆兄弟》式波次军械商店界面 -->
+  <section id="shop-screen" class="screen shop-bg hidden">
+    <div class="shop-layout">
+      <!-- 左侧：商店货架 + 已装备武器 & 道具栏 -->
+      <div class="shop-main">
+        <div class="shop-top-bar">
+          <div class="shop-wave-title">
+            <h2 id="shop-title">军械商店</h2>
+            <span id="harvest-note" class="harvest-note"></span>
+          </div>
+          <div class="shop-top-right">
+            <div class="coin-pill"><span class="coin-dot"></span><b id="shop-coins">0</b></div>
+            <button id="btn-shop-reroll" type="button" class="reroll-btn">
+              刷新 - <span id="shop-reroll-cost">3</span> <i class="coin-inline"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 格商品货架 -->
+        <div id="shop-offers" class="shop-offers"></div>
+
+        <!-- 底部已装备武器 (6槽) + 已拥有道具 -->
+        <div class="shop-bottom-decks">
+          <div class="deck-box weapons-deck-box">
+            <div class="deck-title"><span>武器 (<span id="weapon-count-txt">2/6</span>)</span><small>点击查看伤害/合成/回收</small></div>
+            <div id="shop-weapons-grid" class="tile-row"></div>
+          </div>
+          <div class="deck-box items-deck-box">
+            <div class="deck-title"><span>道具 (<span id="item-count-txt">0</span>)</span><small>点击查看详情</small></div>
+            <div id="shop-items-grid" class="tile-row items-scroll"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：主要/次要属性面板 + 精英预告 + 出发按钮 -->
+      <aside class="shop-side">
+        <div class="stats-panel">
+          <div class="stats-tabs">
+            <span class="stats-heading">属性</span>
+            <div class="tab-btns">
+              <button id="tab-primary" type="button" class="tab-btn active">主要</button>
+              <button id="tab-secondary" type="button" class="tab-btn">次要</button>
+            </div>
+          </div>
+          <div id="stats-list" class="stats-list"></div>
+        </div>
+
+        <div id="elite-forecast" class="elite-forecast"></div>
+
+        <button id="btn-next-wave" type="button" class="go-btn next-wave-btn">
+          出发（第 2 波）
+        </button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. 武器/道具详情浮层弹窗（1:1 还原截图属性面板、套装羁绊、上波伤害、合成与回收） -->
+  <section id="inspect-modal" class="screen modal-bg hidden">
+    <div id="inspect-content" class="inspect-wrap"></div>
+  </section>
+
+  <!-- 5. 暂停面板（内置属性与装备总览 + 音效/触控开关） -->
+  <section id="pause-screen" class="screen modal-bg hidden">
+    <div class="pause-box">
+      <div class="pause-header">
+        <h2>战斗暂停</h2>
+        <div class="pause-toggles">
+          <button id="btn-audio" type="button" class="act-btn">音效：开</button>
+          <button id="btn-touch-toggle" type="button" class="act-btn">触控：自动</button>
+        </div>
+      </div>
+      <div id="pause-stats" class="pause-stats-grid"></div>
+      <div class="pause-actions">
+        <button id="btn-resume" type="button" class="go-btn">继续战斗</button>
+        <button id="btn-restart-pause" type="button" class="act-btn">重新开始</button>
+        <button id="btn-menu-pause" type="button" class="act-btn">返回选甲</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 结算画面（胜利通关可继续无尽模式 / 战败重开） -->
+  <section id="gameover-screen" class="screen modal-bg hidden">
+    <div class="pause-box">
+      <h2 id="gameover-title">机体损毁</h2>
+      <p id="gameover-sub" class="over-sub"></p>
       <div id="gameover-stats" class="summary-grid"></div>
-      <div id="gameover-new-best" class="new-best hidden">★ 刷新历史最高战绩！</div>
-      <div class="modal-actions">
-        <button id="btn-redeploy" class="primary-btn"><span>再次出击</span></button>
-        <button id="btn-redeploy-new" class="secondary-btn">新种子远征</button>
-        <button id="btn-menu-over" class="secondary-btn">返回机库</button>
+      <div class="pause-actions">
+        <button id="btn-endless" type="button" class="go-btn hidden">进入无尽波次</button>
+        <button id="btn-redeploy" type="button" class="go-btn">再来一局</button>
+        <button id="btn-menu-over" type="button" class="act-btn">返回选甲</button>
       </div>
     </div>
   </section>
@@ -310,12 +222,11 @@
     <div class="rotate-card">
       <div class="rotate-phone">▭</div>
       <h2>请横屏游玩</h2>
-      <p>横屏双摇杆操作视野更开阔、手感更佳。</p>
-      <button id="btn-dismiss-rotate" type="button" class="secondary-btn">继续竖屏体验</button>
+      <p>横屏视野与操作体验最佳</p>
+      <button id="btn-dismiss-rotate" type="button" class="act-btn">继续</button>
     </div>
   </div>
 
-  <!-- 纯经典脚本加载，确保 file:// 与本地服务器及 Capacitor WebView 均可即开即玩 -->
   <script src="src/utils.js"></script>
   <script src="src/config.js"></script>
   <script src="src/audio.js"></script>
