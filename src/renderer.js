@@ -65,6 +65,30 @@ window.MG = window.MG || {};
         if (ch.poi) this.drawPoiGround(ctx, ch.poi, time);
       }
 
+      // 1c. 土豆兄弟式红色 × 刷怪预警标记（公平清晰，绝不背后偷袭）
+      if (game.spawnQueue && game.spawnQueue.length > 0) {
+        for (const sq of game.spawnQueue) {
+          const prog = U.clamp(sq.t / sq.delay, 0, 1);
+          const s = (1 - prog * 0.35) * (sq.type === 'goliath' ? 28 : 19);
+          ctx.save();
+          ctx.translate(sq.x, sq.y);
+          ctx.globalAlpha = 0.55 + Math.sin(time * 24) * 0.35;
+          ctx.strokeStyle = '#ff384c';
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-s, -s); ctx.lineTo(s, s);
+          ctx.moveTo(s, -s); ctx.lineTo(-s, s);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 1.15 * (1 - prog * 0.5), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       // 2. 迫击炮落点预警圈
       for (const m of game.mortars) {
         const prog = U.clamp(m.t / m.duration, 0, 1);
@@ -868,46 +892,55 @@ window.MG = window.MG || {};
     },
 
     drawPickup(ctx, p, time) {
-      const bob = Math.sin(time * 4.5 + p.bob) * 2.5;
+      const bob = Math.sin(time * 5 + p.bob) * 2.4;
       ctx.save();
       ctx.translate(p.x, p.y + bob);
       if (p.kind === 'scrap') {
-        ctx.rotate(time * 2 + p.bob);
-        ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
-        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffd166';
-        ctx.strokeStyle = '#6e4e10';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(-4.8, -4.8, 9.6, 9.6);
-        ctx.strokeRect(-4.8, -4.8, 9.6, 9.6);
-      } else if (p.kind === 'repair') {
-        ctx.fillStyle = 'rgba(88, 214, 141, 0.26)';
-        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#58d68d';
-        ctx.strokeStyle = '#183b28';
-        ctx.lineWidth = 2;
+        // 土豆兄弟式醒目荧光翠绿材料晶石（粗黑描边，极易辨认）
+        ctx.fillStyle = 'rgba(72, 245, 130, 0.28)';
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.rotate(Math.sin(time * 2.5 + p.bob) * 0.25);
+        ctx.fillStyle = '#47f08a';
+        ctx.strokeStyle = '#111618';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.moveTo(0, -8.5); ctx.lineTo(7, -1.5); ctx.lineTo(4.5, 7.5); ctx.lineTo(-4.5, 7.5); ctx.lineTo(-7, -1.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d9ffe6';
+        ctx.beginPath(); ctx.arc(-2, -2.5, 2.2, 0, Math.PI * 2); ctx.fill();
+      } else if (p.kind === 'repair') {
+        ctx.fillStyle = 'rgba(88, 214, 141, 0.32)';
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#58e396';
+        ctx.strokeStyle = '#111618';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.fillRect(-5, -1.8, 10, 3.6);
-        ctx.fillRect(-1.8, -5, 3.6, 10);
+        ctx.fillRect(-5.5, -2, 11, 4);
+        ctx.fillRect(-2, -5.5, 4, 11);
       } else if (p.kind === 'core') {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
-        cg.addColorStop(0, 'rgba(255, 224, 118, 0.9)');
+        const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+        cg.addColorStop(0, 'rgba(255, 224, 118, 0.95)');
         cg.addColorStop(1, 'rgba(255, 190, 50, 0)');
         ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        ctx.rotate(time * 2.2);
+        ctx.rotate(time * 2.4);
         ctx.fillStyle = '#ffd166';
+        ctx.strokeStyle = '#111618';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(0, -11); ctx.lineTo(10, 0); ctx.lineTo(0, 11); ctx.lineTo(-10, 0);
+        ctx.moveTo(0, -12); ctx.lineTo(11, 0); ctx.lineTo(0, 12); ctx.lineTo(-11, 0);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = '#fff';
         ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
       }
@@ -1311,9 +1344,9 @@ window.MG = window.MG || {};
       ctx.ellipse(5, 7, ringR * 0.68, ringR * 0.56, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 实时渲染等比高精机甲
-      const baseScale = minDim / 78;
-      const scale = baseScale * (ch.id === 'bastion' ? 1.02 : ch.id === 'strider' ? 1.08 : 1.08);
+      // 实时渲染等比高精机甲 + 初始双浮游武器预览
+      const baseScale = minDim / 84;
+      const scale = baseScale * (ch.id === 'bastion' ? 0.96 : 1.0);
       ctx.scale(scale, scale);
       const breathe = Math.sin(time * 2.4) * 0.25;
       const bodyRot = -0.3 + Math.sin(time * 0.9) * 0.42;
@@ -1327,6 +1360,10 @@ window.MG = window.MG || {};
         time,
         overdrive: selected && ch.id === 'vanguard',
       });
+      if (ch.startWeapons) {
+        const previewWs = ch.startWeapons.map((id) => ({ id, tier: selected ? 1 : 0, angle: bodyRot + 0.15, recoil: 0, spin: time * 8 }));
+        this.drawOrbitWeapons(ctx, previewWs, 41, time, true);
+      }
       ctx.restore();
 
       // 四角战术框装饰
@@ -1342,6 +1379,109 @@ window.MG = window.MG || {};
       ctx.stroke();
     },
 
+    // 土豆兄弟标志性：围绕机体浮游旋转的最多 6 把独立武装挂点！
+    drawOrbitWeapons(ctx, weapons, orbitR, time, isPreview = false) {
+      if (!weapons || weapons.length === 0) return;
+      const count = weapons.length;
+      for (let i = 0; i < count; i++) {
+        const w = weapons[i];
+        const def = C.WEAPONS[w.id];
+        if (!def) continue;
+        const slotAng = -Math.PI * 0.5 + (i / count) * Math.PI * 2 + (isPreview ? time * 0.7 : Math.sin(time * 1.2 + i) * 0.08);
+        const wx = Math.cos(slotAng) * orbitR;
+        const wy = Math.sin(slotAng) * orbitR;
+        const tierCol = C.TIER_COLORS[w.tier] || C.TIER_COLORS[0];
+
+        ctx.save();
+        ctx.translate(wx, wy);
+
+        // 品阶光晕底圈（白/蓝/紫/金一眼分清！）
+        if (w.tier > 0) {
+          ctx.fillStyle = tierCol;
+          ctx.globalAlpha = 0.26;
+          ctx.beginPath(); ctx.arc(0, 0, 12 + w.tier * 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // 浮游挂点接地微影
+        if (!isPreview) {
+          ctx.fillStyle = 'rgba(0,0,0,0.3)';
+          ctx.beginPath(); ctx.ellipse(4, 10, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.rotate(w.angle);
+        ctx.translate(-(w.recoil || 0), 0);
+        const scale = 1 + w.tier * 0.08;
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = '#111418';
+        ctx.lineWidth = 2.4;
+
+        if (w.id === 'saw') {
+          // 旋风电锯圆盘
+          ctx.save();
+          ctx.rotate(time * 16 + i);
+          ctx.fillStyle = '#c8f065';
+          ctx.beginPath();
+          for (let t = 0; t < 8; t++) {
+            const a = (t / 8) * Math.PI * 2;
+            const r1 = 11.5;
+            const r2 = 6.8;
+            ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+            ctx.lineTo(Math.cos(a + 0.38) * r2, Math.sin(a + 0.38) * r2);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#2d333b';
+          ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (w.id === 'missile') {
+          ctx.fillStyle = '#3b434d';
+          ctx.beginPath(); ctx.roundRect(-8, -7, 15, 14, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ff6b42';
+          ctx.beginPath(); ctx.arc(3, -3, 2.5, 0, Math.PI * 2); ctx.arc(3, 3, 2.5, 0, Math.PI * 2); ctx.fill();
+        } else if (w.id === 'mortar') {
+          ctx.fillStyle = '#48505a';
+          ctx.beginPath(); ctx.roundRect(-7, -6.5, 17, 13, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ff9248';
+          ctx.fillRect(6, -5, 5, 10);
+          ctx.strokeRect(6, -5, 5, 10);
+        } else if (w.id === 'tesla') {
+          ctx.fillStyle = '#4a3d7a';
+          ctx.beginPath(); ctx.arc(-1, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#b3a0ff';
+          ctx.beginPath(); ctx.arc(5, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (w.id === 'railgun') {
+          ctx.fillStyle = '#2f3d4f';
+          ctx.fillRect(-7, -3.5, 24, 7); ctx.strokeRect(-7, -3.5, 24, 7);
+          ctx.fillStyle = '#7bf6ff';
+          ctx.fillRect(0, -1.4, 16, 2.8);
+        } else if (w.id === 'flak') {
+          ctx.fillStyle = '#45403d';
+          ctx.beginPath(); ctx.roundRect(-7, -6, 17, 12, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffae52';
+          ctx.fillRect(8, -5, 5, 10);
+          ctx.strokeRect(8, -5, 5, 10);
+        } else if (w.id === 'pulse') {
+          ctx.fillStyle = '#33485c';
+          ctx.beginPath(); ctx.roundRect(-6, -4.5, 18, 9, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#6bf0ff';
+          ctx.fillRect(6, -2.5, 7, 5);
+        } else {
+          // autocannon
+          ctx.fillStyle = '#434b54';
+          ctx.fillRect(-7, -4.5, 19, 9); ctx.strokeRect(-7, -4.5, 19, 9);
+          ctx.fillStyle = tierCol;
+          ctx.fillRect(-3, -2, 6, 4);
+        }
+
+        // 品阶徽记点
+        ctx.fillStyle = tierCol;
+        ctx.beginPath(); ctx.arc(-5, 0, 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    },
+
     drawPlayer(ctx, p, time) {
       const ch = p.chassis;
       const heatRatio = U.clamp(p.heat / p.heatCap, 0, 1);
@@ -1350,6 +1490,9 @@ window.MG = window.MG || {};
 
       ctx.save();
       ctx.translate(p.x, p.y);
+      // 弹性挤压动画（土豆兄弟式 Q 弹打击反馈！）
+      const sq = p.squash || 1;
+      ctx.scale(sq, 2 - sq);
 
       this.drawMechaModel(ctx, ch, {
         radius: p.radius,
@@ -1366,6 +1509,10 @@ window.MG = window.MG || {};
         overdrive: p.overdriveTimer > 0,
         barrelSpin: time * (p.muzzleFlash > 0 ? 35 : 4),
       });
+
+      // 绘制围绕机甲独立索敌开火的最多 6 把浮游挂点武装
+      ctx.scale(1 / sq, 1 / (2 - sq));
+      this.drawOrbitWeapons(ctx, p.weapons, p.radius + 26, time, false);
 
       // 枪口爆裂辉光与动态地面照明
       if (p.muzzleFlash > 0) {

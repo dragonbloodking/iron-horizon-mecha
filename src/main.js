@@ -30,6 +30,7 @@ window.MG = window.MG || {};
       this.pickups = [];
       this.orbitalStrikes = [];
       this.lockTargets = [];
+      this.spawnQueue = [];
 
       this.elapsed = 0;
       this.visualTime = 0;
@@ -198,6 +199,7 @@ window.MG = window.MG || {};
       this.pickups = [];
       this.orbitalStrikes = [];
       this.lockTargets = [];
+      this.spawnQueue = [];
       this.elapsed = 0;
       this.hitstop = 0;
       this.hurtVignette = 0;
@@ -260,9 +262,20 @@ window.MG = window.MG || {};
     pickUpgrade(idx) {
       const ch = UI.currentChoices[idx];
       if (!ch) return;
-      E.applyUpgrade(this.player, ch.id);
+      if (ch.isWeapon) {
+        const res = E.addOrMergeWeapon(this.player, ch.weaponId);
+        UI.showToast(
+          res.action === 'upgrade'
+            ? `武器升阶：${res.name} ${C.TIER_LABELS[res.tier]}！`
+            : `已挂载：${res.name}（${this.player.weapons.length}/${C.MAX_WEAPONS}）`,
+          2.2
+        );
+        UI.refreshWeaponDock();
+      } else {
+        E.applyUpgrade(this.player, ch.id);
+        UI.showToast(`已安装：${ch.name}`, 2.0);
+      }
       UI.refreshUpgradesStrip();
-      UI.showToast(`已安装：${ch.name}`, 2.0);
       // 检查是否还有积压等级
       if (this.player.xp >= this.player.xpNext) {
         this.triggerLevelUp();
@@ -387,6 +400,8 @@ window.MG = window.MG || {};
       }
 
       this.updatePlayer(dt, activeChunks, biome);
+      this.updateOrbitWeapons(dt);
+      this.updateSpawnQueue(dt);
       this.updatePois(dt, activeChunks);
       this.updateDirector(dt, activeChunks);
       this.updateOrbital(dt);
@@ -420,6 +435,7 @@ window.MG = window.MG || {};
       p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
       p.recoilL = Math.max(0, p.recoilL - dt * 42);
       p.recoilR = Math.max(0, p.recoilR - dt * 42);
+      p.squash = U.lerp(p.squash || 1, 1, Math.min(1, dt * 14));
       p.hullGhost = U.lerp(p.hullGhost, p.hull, Math.min(1, dt * 4));
 
       // 冲刺充能
@@ -634,6 +650,7 @@ window.MG = window.MG || {};
       p.dashDirX = dx;
       p.dashDirY = dy;
       p.dashTimer = p.chassis.dashDuration;
+      p.squash = 1.28;
       p.invuln = p.chassis.dashDuration + 0.14;
       p.dashCharges--;
       if (p.dashRecharge <= 0) p.dashRecharge = p.dashCd;
@@ -873,8 +890,7 @@ window.MG = window.MG || {};
             if (poi.waveTimer <= 0) {
               poi.waveTimer = 2.8;
               const a = Math.random() * Math.PI * 2;
-              const waveEnemy = this.spawnEnemy(Math.random() < 0.6 ? 'drone' : 'raider', poi.x + Math.cos(a) * 340, poi.y + Math.sin(a) * 340, this.threatLevel);
-              if (waveEnemy) waveEnemy.aggro = true;
+              this.queueSpawnEnemy(Math.random() < 0.6 ? 'drone' : 'raider', poi.x + Math.cos(a) * 280, poi.y + Math.sin(a) * 280, this.threatLevel, 0.85);
             }
             if (poi.progress >= 1) {
               poi.done = true;
@@ -910,7 +926,133 @@ window.MG = window.MG || {};
       this.capturingPoi = capturing;
     }
 
-    // 动态导演刷怪：保证探索途中持续有节奏的遭遇战
+    // 土豆兄弟核心玩法：最多 6 把浮游挂点武装独立索敌、后坐、升级、自动倾泻火力！
+    updateOrbitWeapons(dt) {
+      const p = this.player;
+      if (!p.weapons || p.weapons.length === 0) return;
+      const count = p.weapons.length;
+      const orbitR = p.radius + 26;
+      const heatRatio = p.heat / p.heatCap;
+      const isThermal = heatRatio >= 0.7 && !p.overheated;
+      const thermalMult = isThermal ? (1 + p.stats.thermalBonus) : 1;
+      const rateMult = p.stats.fireRateMult * (p.overdriveTimer > 0 ? 1.45 : 1);
+
+      for (let i = 0; i < count; i++) {
+        const w = p.weapons[i];
+        const def = C.WEAPONS[w.id];
+        if (!def) continue;
+        w.recoil = Math.max(0, (w.recoil || 0) - dt * 34);
+        w.cd -= dt * rateMult;
+
+        const slotAng = -Math.PI * 0.5 + (i / count) * Math.PI * 2 + Math.sin(this.visualTime * 1.2 + i) * 0.08;
+        const wx = p.x + Math.cos(slotAng) * orbitR;
+        const wy = p.y + Math.sin(slotAng) * orbitR;
+
+        let target = null;
+        let bestD = def.range;
+        for (const e of this.enemies) {
+          const d = U.dist(wx, wy, e.x, e.y);
+          if (d < bestD) { bestD = d; target = e; }
+        }
+        if (target) {
+          w.angle = U.lerpAngle(w.angle, Math.atan2(target.y - wy, target.x - wx), Math.min(1, dt * 16));
+        } else {
+          w.angle = U.lerpAngle(w.angle, p.torsoAngle, Math.min(1, dt * 8));
+        }
+
+        if (!target || w.cd > 0 || p.overheated || p.venting) continue;
+        const tierMult = C.TIER_MULT[w.tier] || 1;
+        w.cd = def.fireCd / (1 + w.tier * 0.14);
+        w.recoil = def.id === 'flak' || def.id === 'railgun' ? 8 : 5;
+        const dmg = def.damage * tierMult * p.stats.damageMult * thermalMult;
+        const isCrit = Math.random() < p.stats.critChance;
+        const finalDmg = isCrit ? dmg * p.stats.critMult : dmg;
+
+        if (w.id === 'saw') {
+          this.damageEnemy(target, finalDmg, isCrit, '#c8f065');
+          const ka = Math.atan2(target.y - p.y, target.x - p.x);
+          target.x += Math.cos(ka) * 18;
+          target.y += Math.sin(ka) * 18;
+          this.spawnSparks(target.x, target.y, '#c8f065', 4);
+        } else if (w.id === 'tesla') {
+          this.beams.push(E.createBeam(wx, wy, target.x, target.y, '#b3a0ff', 4.5, 0.14));
+          this.damageEnemy(target, finalDmg, isCrit, '#b3a0ff');
+          this.triggerArc(target, finalDmg * 0.65, (def.jumps || 2) + w.tier);
+        } else if (w.id === 'railgun') {
+          const x2 = wx + Math.cos(w.angle) * def.range;
+          const y2 = wy + Math.sin(w.angle) * def.range;
+          this.beams.push(E.createBeam(wx, wy, x2, y2, '#7bf6ff', 8 + w.tier * 2, 0.22));
+          Audio.railgun();
+          const dirX = Math.cos(w.angle);
+          const dirY = Math.sin(w.angle);
+          for (const e of this.enemies.slice()) {
+            const vx = e.x - wx;
+            const vy = e.y - wy;
+            const proj = vx * dirX + vy * dirY;
+            if (proj > 0 && proj < def.range && Math.abs(vx * dirY - vy * dirX) <= e.radius + 10) {
+              this.damageEnemy(e, finalDmg, isCrit, '#7bf6ff');
+            }
+          }
+        } else if (w.id === 'mortar') {
+          this.mortars.push(E.createMortar(wx, wy, target.x, target.y, def.splash + w.tier * 12, finalDmg, true, '#ff8a50', 0.72));
+          Audio.shoot('flak');
+        } else if (w.id === 'missile') {
+          this.projectiles.push(E.createProjectile({
+            x: wx, y: wy,
+            vx: Math.cos(w.angle) * def.speed,
+            vy: Math.sin(w.angle) * def.speed,
+            radius: 5.5, damage: finalDmg, fromPlayer: true, kind: 'missile',
+            color: def.color, life: 1.9, splash: def.splash + w.tier * 10, homing: 8, targetId: target.id,
+          }));
+          Audio.missile();
+        } else {
+          const pellets = (def.pellets || 1) + (w.id === 'flak' ? w.tier : 0);
+          for (let k = 0; k < pellets; k++) {
+            const spread = pellets > 1 ? ((k / (pellets - 1)) - 0.5) * (def.spread || 0.2) * 2 : (Math.random() - 0.5) * (def.spread || 0.05);
+            const a = w.angle + spread;
+            this.projectiles.push(E.createProjectile({
+              x: wx + Math.cos(a) * 10,
+              y: wy + Math.sin(a) * 10,
+              vx: Math.cos(a) * def.speed,
+              vy: Math.sin(a) * def.speed,
+              radius: w.id === 'flak' ? 4.8 : 4,
+              damage: finalDmg,
+              fromPlayer: true,
+              kind: w.id,
+              color: C.TIER_COLORS[w.tier] === C.TIER_COLORS[0] ? def.color : C.TIER_COLORS[w.tier],
+              life: def.range / def.speed,
+              pierce: p.stats.pierce,
+              splash: p.stats.explosive > 0 ? 38 + p.stats.explosive * 12 : 0,
+              isCrit, isThermal,
+            }));
+          }
+          Audio.shoot(w.id === 'pulse' ? 'pulse' : w.id === 'flak' ? 'flak' : 'autocannon');
+        }
+      }
+    }
+
+    // 刷怪预警队列：先显示红 × 0.9s，再重装砸地登场
+    queueSpawnEnemy(type, x, y, threat, delay = 0.9) {
+      if (this.enemies.length + this.spawnQueue.length >= 64) return;
+      this.spawnQueue.push({ type, x, y, threat, t: 0, delay });
+    }
+
+    updateSpawnQueue(dt) {
+      for (let i = this.spawnQueue.length - 1; i >= 0; i--) {
+        const sq = this.spawnQueue[i];
+        sq.t += dt;
+        if (sq.t >= sq.delay) {
+          const e = this.spawnEnemy(sq.type, sq.x, sq.y, sq.threat);
+          if (e) {
+            e.aggro = true;
+            this.rings.push(E.createRing(sq.x, sq.y, e.radius * 2, '#ff6b6b', 0.24, 3));
+          }
+          this.spawnQueue.splice(i, 1);
+        }
+      }
+    }
+
+    // 动态导演刷怪：保证探索途中持续有节奏的遭遇战（采用红 × 预警刷新！）
     updateDirector(dt) {
       this.ambushTimer -= dt;
       if (this.ambushTimer > 0) return;
@@ -935,8 +1077,7 @@ window.MG = window.MG || {};
         else if (this.threatLevel >= 2 && roll > 0.68) type = 'lancer';
         else if (roll > 0.45) type = 'raider';
         else if (roll > 0.24) type = 'beetle';
-        const spawned = this.spawnEnemy(type, ex, ey, this.threatLevel);
-        if (spawned) spawned.aggro = true; // 导演伏击小队主动逼近
+        this.queueSpawnEnemy(type, ex, ey, this.threatLevel, 0.95);
       }
     }
 
@@ -1629,6 +1770,7 @@ window.MG = window.MG || {};
 
         if (d < p.radius + 16) {
           Audio.pickup();
+          p.squash = 1.12;
           if (pk.kind === 'repair') {
             p.hull = Math.min(p.maxHull, p.hull + pk.value);
             this.texts.push(E.createText(p.x, p.y - 26, `+${pk.value} 装甲`, '#58d68d', 14));

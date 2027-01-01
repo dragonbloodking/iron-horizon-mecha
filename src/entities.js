@@ -87,6 +87,80 @@ window.MG = window.MG || {};
       },
 
       afterimages: [],
+      // 土豆兄弟式 6 槽浮游挂点武器阵列
+      weapons: (ch.startWeapons || ['autocannon', 'missile']).map((wid, idx) => ({
+        id: wid,
+        tier: 0, // 0=I白, 1=II蓝, 2=III紫, 3=IV金
+        cd: 0.12 * idx,
+        angle: -Math.PI * 0.5,
+        recoil: 0,
+        spin: 0,
+      })),
+      autoFire: true,
+      squash: 1, // 弹性挤压系数（开火/受击/冲刺/拾取回弹）
+      hitExpr: 0,
+    };
+  };
+
+  // 添加或自动合成升阶挂点武器（土豆兄弟爽点！）
+  E.addOrMergeWeapon = (player, weaponId) => {
+    const def = C.WEAPONS[weaponId];
+    if (!def) return { action: 'none' };
+    // 先找同款未满阶武器直接合成升阶（即使没满 6 槽也优先凑高阶或新装）
+    if (player.weapons.length >= C.MAX_WEAPONS) {
+      const mergeIdx = player.weapons.findIndex((w) => w.id === weaponId && w.tier < 3);
+      if (mergeIdx !== -1) {
+        player.weapons[mergeIdx].tier++;
+        return { action: 'upgrade', name: def.name, tier: player.weapons[mergeIdx].tier };
+      }
+      // 满槽且不同款：升级最低阶武器
+      const lowest = player.weapons.reduce((a, b) => (a.tier <= b.tier ? a : b));
+      if (lowest && lowest.tier < 3) {
+        lowest.tier++;
+        return { action: 'upgrade', name: C.WEAPONS[lowest.id].name, tier: lowest.tier };
+      }
+      return { action: 'max' };
+    }
+    player.weapons.push({
+      id: weaponId,
+      tier: 0,
+      cd: 0.15,
+      angle: player.torsoAngle,
+      recoil: 0,
+      spin: 0,
+    });
+    return { action: 'equip', name: def.name, tier: 0 };
+  };
+
+  // 检查某把武器若被选择，将是「新装备」还是「合成升阶」
+  E.previewWeaponCard = (player, weaponId) => {
+    const def = C.WEAPONS[weaponId];
+    const has = player.weapons.filter((w) => w.id === weaponId);
+    const full = player.weapons.length >= C.MAX_WEAPONS;
+    if (full) {
+      const canMerge = has.find((w) => w.tier < 3);
+      if (!canMerge) return null;
+      const nextTier = canMerge.tier + 1;
+      return {
+        isWeapon: true,
+        weaponId,
+        tier: nextTier,
+        icon: '⚒',
+        name: `升阶·${def.name} ${C.TIER_LABELS[nextTier]}`,
+        rarity: nextTier >= 3 ? 'legend' : nextTier === 2 ? 'epic' : 'rare',
+        desc: `将已有【${def.name}】提升至 ${C.TIER_LABELS[nextTier]} 阶，伤害与性能大幅跃升！`,
+        badge: `合成 ${C.TIER_LABELS[canMerge.tier]} → ${C.TIER_LABELS[nextTier]}`,
+      };
+    }
+    return {
+      isWeapon: true,
+      weaponId,
+      tier: 0,
+      icon: '⊕',
+      name: `挂载·${def.name}`,
+      rarity: def.rarity,
+      desc: def.desc,
+      badge: `挂点 ${player.weapons.length + 1} / ${C.MAX_WEAPONS}`,
     };
   };
 
@@ -165,8 +239,26 @@ window.MG = window.MG || {};
   };
 
   E.rollUpgrades = (player, count = 3) => {
-    const pool = C.UPGRADES.filter((u) => (player.upgrades[u.id] || 0) < u.max);
     const chosen = [];
+    // 1. 优先给出至少 1 张「浮游挂点武器/升阶卡」（核心土豆兄弟爽点！）
+    const weaponKeys = Object.keys(C.WEAPONS);
+    const weaponCandidates = [];
+    for (const wk of weaponKeys) {
+      const card = E.previewWeaponCard(player, wk);
+      if (card) weaponCandidates.push(card);
+    }
+    if (weaponCandidates.length > 0 && Math.random() < 0.85) {
+      const wPick = weaponCandidates[Math.floor(Math.random() * weaponCandidates.length)];
+      chosen.push(wPick);
+    }
+    // 偶发双武器二选一
+    if (weaponCandidates.length > 1 && player.weapons.length < 4 && Math.random() < 0.45) {
+      const rest = weaponCandidates.filter((w) => w.weaponId !== (chosen[0] && chosen[0].weaponId));
+      if (rest.length > 0) chosen.push(rest[Math.floor(Math.random() * rest.length)]);
+    }
+
+    // 2. 其余槽位从属性/核心模块池按稀有度抽取
+    const pool = C.UPGRADES.filter((u) => (player.upgrades[u.id] || 0) < u.max);
     const available = pool.slice();
     while (chosen.length < count && available.length > 0) {
       let totalW = 0;

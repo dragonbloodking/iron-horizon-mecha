@@ -229,6 +229,7 @@ window.MG = window.MG || {};
         if (tsec) tsec.textContent = ch.secondaryName.slice(0, 2);
         if (tskill) tskill.textContent = ch.skillName.slice(0, 2);
         this.refreshUpgradesStrip();
+        this.refreshWeaponDock();
       } else if (mode === 'pause') {
         this.fillSummary(this.els['pause-stats']);
       } else if (mode === 'map') {
@@ -243,21 +244,34 @@ window.MG = window.MG || {};
       const wrap = this.els['upgrade-cards'];
       wrap.innerHTML = '';
       choices.forEach((upg, idx) => {
-        const stack = this.game.player.upgrades[upg.id] || 0;
         const rar = C.RARITY[upg.rarity];
         const card = document.createElement('button');
         card.type = 'button';
         card.className = `upgrade-card ${upg.rarity}`;
-        card.innerHTML = `
-          <div class="upg-top">
-            <span class="upg-hotkey">${idx + 1}</span>
-            <span class="upg-rarity">${rar.label}</span>
-          </div>
-          <div class="upg-icon">${upg.icon}</div>
-          <div class="upg-name">${upg.name}</div>
-          <div class="upg-desc">${upg.desc}</div>
-          <div class="upg-stack">当前层数：${stack} / ${upg.max}</div>
-        `;
+        if (upg.isWeapon) {
+          card.innerHTML = `
+            <div class="upg-top">
+              <span class="upg-hotkey">${idx + 1}</span>
+              <span class="upg-rarity">${rar.label} · 武装</span>
+            </div>
+            <div class="upg-icon">${upg.icon}</div>
+            <div class="upg-name">${upg.name}</div>
+            <div class="upg-desc">${upg.desc}</div>
+            <div class="upg-stack">${upg.badge}</div>
+          `;
+        } else {
+          const stack = this.game.player.upgrades[upg.id] || 0;
+          card.innerHTML = `
+            <div class="upg-top">
+              <span class="upg-hotkey">${idx + 1}</span>
+              <span class="upg-rarity">${rar.label}</span>
+            </div>
+            <div class="upg-icon">${upg.icon}</div>
+            <div class="upg-name">${upg.name}</div>
+            <div class="upg-desc">${upg.desc}</div>
+            <div class="upg-stack">当前层数：${stack} / ${upg.max}</div>
+          `;
+        }
         card.addEventListener('click', () => {
           MG.Audio.click();
           this.game.pickUpgrade(idx);
@@ -265,6 +279,27 @@ window.MG = window.MG || {};
         wrap.appendChild(card);
       });
       this.setMode('levelup');
+    },
+
+    refreshWeaponDock() {
+      const dock = document.getElementById('weapon-dock');
+      if (!dock || !this.game.player) return;
+      dock.innerHTML = '';
+      for (let i = 0; i < C.MAX_WEAPONS; i++) {
+        const w = this.game.player.weapons[i];
+        const slot = document.createElement('div');
+        if (w) {
+          const def = C.WEAPONS[w.id];
+          const col = C.TIER_COLORS[w.tier] || '#c4d0dc';
+          slot.className = 'wd-slot filled';
+          slot.style.borderColor = col;
+          slot.innerHTML = `<span style="color:${col}">${def.short}</span><small style="color:${col}">${C.TIER_LABELS[w.tier]}</small>`;
+        } else {
+          slot.className = 'wd-slot empty';
+          slot.innerHTML = `<span>+</span>`;
+        }
+        dock.appendChild(slot);
+      }
     },
 
     refreshUpgradesStrip() {
