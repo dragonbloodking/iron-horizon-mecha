@@ -81,17 +81,24 @@ window.MG = window.MG || {};
 
     resize() {
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
+      // 优先取真实可视区域尺寸，防止 Android 挖孔屏/横屏切换产生左侧或底部黑边
+      const vv = window.visualViewport;
+      const w = Math.ceil(vv ? vv.width : window.innerWidth);
+      const h = Math.ceil(vv ? vv.height : window.innerHeight);
+      this.width = Math.max(320, w);
+      this.height = Math.max(240, h);
       this.canvas.width = Math.floor(this.width * this.dpr);
       this.canvas.height = Math.floor(this.height * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      // 根据窗口尺寸微调缩放，确保视野宽敞舒适
-      this.camera.zoom = U.clamp(Math.min(this.width / 1280, this.height / 760) * 1.02, 0.78, 1.15);
+      this.camera.zoom = U.clamp(Math.min(this.width / 1280, this.height / 760) * 1.04, 0.72, 1.16);
     }
 
     bindInputs() {
       window.addEventListener('resize', () => this.resize());
+      window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 180));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => this.resize());
+      }
 
       window.addEventListener('keydown', (e) => {
         const code = e.code;
@@ -309,11 +316,12 @@ window.MG = window.MG || {};
       this.visualTime += rawDt;
 
       if (this.mode === 'title') {
-        // 标题背景实时巡航镜头，展示无限生态与待机机甲
+        // 标题背景实时巡航镜头 + 选甲卡片机库全息预览动画
         this.camera.x = Math.sin(this.visualTime * 0.1) * 140;
         this.camera.y = Math.cos(this.visualTime * 0.08) * 90;
         this.player.torsoAngle = this.visualTime * 0.35;
         this.currentBiome = this.world.getBiomeAt(this.camera.x, this.camera.y);
+        UI.updateChassisPreviews(this.visualTime);
       } else if (this.mode === 'playing') {
         if (this.hitstop > 0) {
           this.hitstop -= rawDt;

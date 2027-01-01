@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iron-horizon-v1';
+const CACHE_NAME = 'iron-horizon-v2';
 const ASSETS = [
   './',
   './index.html',

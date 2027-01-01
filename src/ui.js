@@ -43,15 +43,19 @@ window.MG = window.MG || {};
     buildChassisCards() {
       const grid = this.els['chassis-grid'];
       grid.innerHTML = '';
+      this.previewCanvases = [];
       C.CHASSIS.forEach((ch) => {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'chassis-card' + (ch.id === this.game.selectedChassis ? ' selected' : '');
         card.dataset.id = ch.id;
         card.innerHTML = `
+          <div class="chassis-preview-wrap">
+            <canvas class="chassis-preview" width="240" height="128"></canvas>
+            <span class="chassis-code-badge">${ch.code}</span>
+          </div>
           <div class="chassis-head">
             <span class="chassis-name">${ch.name}</span>
-            <span class="chassis-code">${ch.code}</span>
           </div>
           <div class="chassis-role">${ch.role}</div>
           <div class="chassis-stats">
@@ -60,10 +64,12 @@ window.MG = window.MG || {};
             <div class="mini-stat"><span>火力</span><div class="mini-bar"><i style="width:${ch.statBars.fire}%;background:#f5a623"></i></div></div>
           </div>
           <div class="chassis-weapons">
-            <div>主：${ch.primaryName} / 副：${ch.secondaryName}</div>
-            <div>技：${ch.skillName}（${ch.skill.desc}）</div>
+            <div>主：${ch.primaryName} · 副：${ch.secondaryName}</div>
+            <div>技：${ch.skillName}</div>
           </div>
         `;
+        const pCanvas = card.querySelector('.chassis-preview');
+        this.previewCanvases.push({ canvas: pCanvas, chassis: ch });
         card.addEventListener('click', () => {
           MG.Audio.click();
           this.game.selectChassis(ch.id);
@@ -71,6 +77,18 @@ window.MG = window.MG || {};
         });
         grid.appendChild(card);
       });
+    },
+
+    updateChassisPreviews(time) {
+      if (!this.previewCanvases || this.game.mode !== 'title') return;
+      for (const item of this.previewCanvases) {
+        MG.R.drawHangarPreview(
+          item.canvas,
+          item.chassis,
+          time,
+          item.chassis.id === this.game.selectedChassis
+        );
+      }
     },
 
     bindEvents() {
