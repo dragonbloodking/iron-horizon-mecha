@@ -4,7 +4,7 @@ window.MG = window.MG || {};
   'use strict';
 
   const { U, C, E, R } = MG;
-  const BEST_KEY = 'iron_horizon_v32_best';
+  const BEST_KEY = 'iron_horizon_v33_best';
 
   const UI = {
     els: {},
@@ -15,12 +15,14 @@ window.MG = window.MG || {};
     init(game) {
       this.game = game;
       const ids = [
-        'hud', 'title-screen', 'levelup-screen', 'shop-screen', 'inspect-modal', 'pause-screen', 'gameover-screen',
+        'hud', 'title-screen', 'crate-screen', 'levelup-screen', 'shop-screen', 'inspect-modal', 'pause-screen', 'gameover-screen',
         'damage-vignette', 'emp-flash', 'toast',
-        'hp-ghost', 'hp-fill', 'hp-text', 'xp-fill', 'lvl-text', 'coin-text', 'bag-text',
-        'wave-label', 'timer-text', 'boss-hud', 'boss-name', 'boss-hp-fill',
-        'btn-pause', 'pc-dash-cd', 'pc-skill-name', 'pc-skill-cd',
-        'chassis-grid', 'best-record', 'btn-deploy',
+        'hp-ghost', 'hp-fill', 'hp-text', 'xp-fill', 'lvl-text', 'coin-text', 'crate-badge', 'buff-badge',
+        'danger-badge', 'wave-label', 'timer-text', 'boss-hud', 'boss-name', 'boss-hp-fill',
+        'event-hud', 'event-label', 'event-bar-fill',
+        'btn-pause', 'pc-dash-cd', 'pc-skill-name', 'pc-skill-cd', 'pc-ult-name', 'pc-ult-cd',
+        'danger-pills', 'danger-desc', 'chassis-grid', 'best-record', 'btn-deploy',
+        'crate-title', 'crate-coins', 'crate-card-wrap', 'btn-crate-take', 'btn-crate-sell',
         'levelup-title', 'lvl-coins', 'btn-lvl-reroll', 'lvl-reroll-cost', 'levelup-cards',
         'shop-title', 'harvest-note', 'shop-coins', 'btn-shop-reroll', 'shop-reroll-cost',
         'shop-offers', 'weapon-count-txt', 'shop-weapons-grid', 'item-count-txt', 'shop-items-grid',
@@ -31,9 +33,38 @@ window.MG = window.MG || {};
       ];
       ids.forEach((id) => { this.els[id] = document.getElementById(id); });
 
+      this.buildDangerPills();
       this.buildChassisCards();
       this.refreshBest();
       this.bindEvents();
+    },
+
+    buildDangerPills() {
+      const wrap = this.els['danger-pills'];
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      C.DANGERS.forEach((d) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'danger-pill' + (d.lv === this.game.selectedDanger ? ' active' : '');
+        btn.dataset.lv = d.lv;
+        btn.textContent = d.name;
+        btn.addEventListener('click', () => {
+          MG.Audio.click();
+          this.game.selectDanger(d.lv);
+          Array.from(wrap.children).forEach((el) => el.classList.toggle('active', Number(el.dataset.lv) === d.lv));
+          this.updateDangerDesc(d.lv);
+        });
+        wrap.appendChild(btn);
+      });
+      this.updateDangerDesc(this.game.selectedDanger);
+    },
+
+    updateDangerDesc(lv) {
+      const d = C.DANGERS.find((x) => x.lv === lv) || C.DANGERS[0];
+      if (this.els['danger-desc']) {
+        this.els['danger-desc'].textContent = `${d.sub}：${d.desc}`;
+      }
     },
 
     buildChassisCards() {
@@ -49,7 +80,7 @@ window.MG = window.MG || {};
           .map((t) => `<div class="${t.pos ? 'pos-txt' : 'neg-txt'}">${t.text}</div>`)
           .join('');
         card.innerHTML = `
-          <canvas class="chassis-preview" width="220" height="100"></canvas>
+          <canvas class="chassis-preview" width="220" height="96"></canvas>
           <div class="chassis-title-row">
             <span class="chassis-name">${ch.name}</span>
             <span class="chassis-sub">${ch.sub}</span>
@@ -114,6 +145,14 @@ window.MG = window.MG || {};
         }
       });
 
+      this.els['btn-crate-take'].addEventListener('click', () => {
+        this.game.resolveCrate(true);
+      });
+
+      this.els['btn-crate-sell'].addEventListener('click', () => {
+        this.game.resolveCrate(false);
+      });
+
       this.els['btn-lvl-reroll'].addEventListener('click', () => {
         this.game.rerollLevelUp();
       });
@@ -169,6 +208,7 @@ window.MG = window.MG || {};
     setMode(mode) {
       this.els['title-screen'].classList.toggle('hidden', mode !== 'title');
       this.els['hud'].classList.toggle('hidden', mode !== 'playing');
+      this.els['crate-screen'].classList.toggle('hidden', mode !== 'crate');
       this.els['levelup-screen'].classList.toggle('hidden', mode !== 'levelup');
       this.els['shop-screen'].classList.toggle('hidden', mode !== 'shop');
       this.els['pause-screen'].classList.toggle('hidden', mode !== 'pause');
@@ -176,8 +216,11 @@ window.MG = window.MG || {};
       if (mode !== 'shop') this.closeInspect();
 
       if (mode === 'playing' && this.game.player) {
-        const skName = this.game.player.chassis.skill.name;
+        const ch = this.game.player.chassis;
+        const skName = ch.skill.name;
         this.els['pc-skill-name'].textContent = skName;
+        this.els['pc-ult-name'].textContent = ch.ult ? ch.ult.name : '必杀';
+        this.els['danger-badge'].textContent = `危险 ${this.game.danger.lv}`;
         const tsk = document.getElementById('tname-skill');
         if (tsk) tsk.textContent = skName.slice(0, 2);
       } else if (mode === 'pause') {
@@ -185,6 +228,43 @@ window.MG = window.MG || {};
       } else if (mode === 'shop') {
         this.renderShop();
       }
+    },
+
+    // ================= 战利品军械宝箱开启 =================
+    renderCrate(crate) {
+      const p = this.game.player;
+      const def = crate.def;
+      const rem = p.pendingCrates;
+      this.els['crate-title'].textContent = rem > 0 ? `开启战利品军械箱（剩余 ${rem + 1} 个）` : '开启战利品军械箱！';
+      this.els['crate-coins'].textContent = p.coins;
+      this.els['btn-crate-sell'].textContent = `折算合金 (+${crate.sellVal})`;
+
+      const mult = 1 + (crate.cursed ? 0.35 : 0);
+      let lines = '';
+      if (def.stats) {
+        Object.entries(def.stats).forEach(([k, v]) => {
+          const val = v > 0 ? Math.round(v * mult) : v;
+          lines += this.formatStatMod(k, val);
+        });
+      }
+      const eff = this.formatItemEffect(def, p);
+      const wrap = this.els['crate-card-wrap'];
+      wrap.style.borderColor = crate.cursed ? '#c084fc' : C.TIER_BORDER[def.tier];
+      wrap.innerHTML = `
+        <div class="inspect-head">
+          <canvas class="inspect-icon" width="56" height="56"></canvas>
+          <div>
+            <div class="inspect-name" style="color:${C.TIER_COLORS[def.tier]}">${def.name}</div>
+            <div class="inspect-tags">${C.TIER_NAMES[def.tier]}道具${crate.cursed ? ' · 紫焰侵蚀' : ''}</div>
+          </div>
+        </div>
+        <div class="inspect-lines">
+          ${lines}
+          ${eff ? `<div style="margin-top:3px">${eff}</div>` : ''}
+          ${crate.cursed ? `<div class="curse-line">+${crate.curseVal} 诅咒（正面属性 +35%）</div>` : ''}
+        </div>
+      `;
+      R.renderIconCanvas(wrap.querySelector('.inspect-icon'), 'item', def.icon, def.tier, crate.cursed);
     },
 
     // ================= 升级 4 选 1 =================
@@ -267,22 +347,24 @@ window.MG = window.MG || {};
           const ws = E.computeWeaponStats(p, tempInst);
           const tagNames = ws.def.sets.map((s) => C.SETS[s].name).join(', ');
           const mergeMode = E.canEquipOrMergeWeapon(p, of.itemId, of.tier);
-          const mergeHint = mergeMode === 'merge' ? '<div class="pos-txt">★ 可直接合成升阶</div>' : (!mergeMode ? '<div class="neg-txt">武器栏已满（需先回收或合成）</div>' : '');
+          const mergeHint = mergeMode === 'merge'
+            ? '<div class="pos-txt">★ 可直接合成升阶</div>'
+            : (!mergeMode ? '<div class="neg-txt">武器栏已满（可先合成或回收）</div>' : '');
 
           card.innerHTML = `
             <div class="shop-card-top">
               <canvas class="icon-tile" width="52" height="52"></canvas>
               <div class="shop-card-titles">
-                <div class="shop-item-name" style="color:${C.TIER_COLORS[of.tier]}">${ws.def.name} ${C.TIER_LABELS[of.tier]}</div>
+                <div class="shop-item-name" style="color:${C.TIER_COLORS[of.tier]}">${ws.displayName}</div>
                 <div class="shop-item-tags">${tagNames}</div>
               </div>
             </div>
             <div class="shop-card-body">
               <div>伤害：<b class="pos-txt">${ws.finalDmg}${ws.pellets > 1 ? '×' + ws.pellets : ''}</b> <span style="color:#9ca3af">(${ws.scaleFormula})</span></div>
-              <div>暴击：<b>×${ws.critMult}</b> (${Math.round(ws.critChance * 100)}%) · 冷却：<b>${ws.cd.toFixed(2)}s</b></div>
+              <div>暴击：<b>×${ws.critMult}</b> (${Math.round(ws.critChance * 100)}%) · <b>${ws.cd.toFixed(2)}s</b></div>
               <div>范围：<b>${ws.range}</b> (${ws.def.rangeType})${ws.splash ? ' · 爆炸' : ''}</div>
-              <div style="color:#cbd5e1">${ws.def.note}</div>
-              ${of.cursed ? `<div class="curse-line">+${of.curseVal} 诅咒（侵蚀强化 +${Math.round(of.curseBoost * 100)}%威力）</div>` : ''}
+              <div style="color:#cbd5e1">${ws.note}</div>
+              ${of.cursed ? `<div class="curse-line">+${of.curseVal} 诅咒（+${Math.round(of.curseBoost * 100)}%威力）</div>` : ''}
               ${mergeHint}
             </div>
             <div class="shop-card-actions">
@@ -319,7 +401,7 @@ window.MG = window.MG || {};
             <div class="shop-card-body">
               ${lines}
               ${eff ? `<div style="color:#e5e7eb;margin-top:2px">${eff}</div>` : ''}
-              ${of.cursed ? `<div class="curse-line">+${of.curseVal} 诅咒（侵蚀强化词条 +35%）</div>` : ''}
+              ${of.cursed ? `<div class="curse-line">+${of.curseVal} 诅咒（正面词条 +35%）</div>` : ''}
             </div>
             <div class="shop-card-actions">
               <button type="button" class="lock-btn ${of.locked ? 'locked' : ''}">${of.locked ? '已锁定' : '锁定'}</button>
@@ -362,9 +444,14 @@ window.MG = window.MG || {};
         const tile = document.createElement('div');
         if (w) {
           const canMerge = E.findCombinePartnerIndex(p, i) !== -1;
-          tile.className = 'inv-tile';
-          tile.style.borderColor = w.cursed ? '#c084fc' : C.TIER_BORDER[w.tier];
-          tile.innerHTML = `<canvas width="48" height="48"></canvas>${canMerge ? '<i class="tile-merge-dot" title="可合成升阶"></i>' : ''}<span class="tile-stack">${C.TIER_LABELS[w.tier]}</span>`;
+          const awaken = E.getAwakenInfo(p, w);
+          const canAwaken = awaken && awaken.ready;
+          tile.className = 'inv-tile' + (w.tier >= 4 ? ' mythic' : '');
+          tile.style.borderColor = w.tier >= 4 ? '#ffd166' : (w.cursed ? '#c084fc' : C.TIER_BORDER[w.tier]);
+          const dotHtml = canAwaken
+            ? '<i class="tile-awaken-dot" title="可神话觉醒！"></i>'
+            : (canMerge ? '<i class="tile-merge-dot" title="可合成升阶"></i>' : '');
+          tile.innerHTML = `<canvas width="48" height="48"></canvas>${dotHtml}<span class="tile-stack" style="color:${w.tier >= 4 ? '#ffd166' : '#fff'}">${C.TIER_LABELS[w.tier]}</span>`;
           R.renderIconCanvas(tile.querySelector('canvas'), 'weapon', w.id, w.tier, w.cursed);
           tile.addEventListener('click', () => {
             MG.Audio.click();
@@ -439,9 +526,10 @@ window.MG = window.MG || {};
       const nextWave = this.game.wave + 1;
       const nextElite = C.ELITE_WAVES.find((w) => w >= nextWave);
       const box = this.els['elite-forecast'];
+      const cfg = nextElite ? C.ELITE_CONFIGS[nextElite] : null;
       const title = nextElite
-        ? (nextElite === 20 ? `终极领主将出现在第 20 波` : `一个精英怪会出现在第 ${nextElite} 波`)
-        : `无尽模式：每 5 波降临强化领主`;
+        ? `${cfg ? cfg.name : '精英领主'} 将在第 ${nextElite} 波降临`
+        : `无尽模式：每 5 波降临狂暴领主`;
       const badges = C.ELITE_WAVES.map((w) => {
         const cls = w < nextWave ? 'done' : w === nextElite ? 'next' : '';
         return `<span class="skull-badge ${cls}">💀 ${w}</span>`;
@@ -449,11 +537,12 @@ window.MG = window.MG || {};
       box.innerHTML = `<div class="elite-title">${title}</div><div class="skull-row">${badges}</div>`;
     },
 
-    // ================= 1:1 武器 & 道具检视详情弹窗 =================
+    // ================= 武器 & 道具检视详情弹窗（含 ★神话觉醒） =================
     buildWeaponInspectHtml(p, w, isEquipped, slotIdx = -1) {
       const ws = E.computeWeaponStats(p, w);
       const tagNames = ws.def.sets.map((s) => C.SETS[s].name).join(', ');
       const canCombine = isEquipped && E.findCombinePartnerIndex(p, slotIdx) !== -1;
+      const awaken = isEquipped ? E.getAwakenInfo(p, w) : null;
 
       const setsHtml = ws.def.sets.map((tag) => {
         const setDef = C.SETS[tag];
@@ -471,29 +560,39 @@ window.MG = window.MG || {};
         ? `<div class="dmg-report-box">这个武器在上一波敌袭中造成了<br><b class="pos-txt">${w.lastWaveDmg.toLocaleString()}</b> 伤害<br><span style="color:#9ca3af">累计总伤害：${w.totalDmg.toLocaleString()}</span></div>`
         : '';
 
+      let awakenBtnHtml = '';
+      if (awaken) {
+        if (awaken.hasSynergy) {
+          awakenBtnHtml = `<button id="btn-ins-awaken" type="button" class="go-btn awaken-btn" ${p.coins < awaken.cost ? 'style="opacity:0.55"' : ''}>★ 神话觉醒 → ${awaken.mythicName} (-${awaken.cost})</button>`;
+        } else {
+          awakenBtnHtml = `<button type="button" class="act-btn" disabled style="opacity:0.55;cursor:not-allowed">★ 凑齐(3)件同系羁绊可神话觉醒</button>`;
+        }
+      }
+
       return `
         <div class="inspect-card ${w.cursed ? 'cursed' : ''}" style="border-color:${C.TIER_BORDER[w.tier]}">
           <div class="inspect-head">
             <canvas class="inspect-icon" width="60" height="60"></canvas>
             <div>
-              <div class="inspect-name" style="color:${C.TIER_COLORS[w.tier]}">${ws.def.name} ${C.TIER_LABELS[w.tier]}</div>
+              <div class="inspect-name" style="color:${C.TIER_COLORS[w.tier]}">${ws.displayName}</div>
               <div class="inspect-tags">${tagNames}</div>
             </div>
           </div>
           <div class="inspect-lines">
             <div>伤害：<b class="pos-txt">${ws.finalDmg}${ws.pellets > 1 ? '×' + ws.pellets : ''}</b> | ${ws.rawBase} (${ws.scaleFormula})</div>
             <div>暴击：<b class="pos-txt">×${ws.critMult}</b> (<b class="pos-txt">${Math.round(ws.critChance * 100)}%</b>概率)</div>
-            <div>冷却：<b class="pos-txt">${ws.cd.toFixed(2)}s</b></div>
-            <div>击退：<b class="pos-txt">${ws.knockback}</b></div>
+            <div>冷却：<b class="pos-txt">${ws.cd.toFixed(2)}s</b> · 击退：<b class="pos-txt">${ws.knockback}</b></div>
             <div>范围：<b class="pos-txt">${ws.range}</b> (${ws.def.rangeType})</div>
             ${ws.bounce > 0 ? `<div>反弹：<b class="pos-txt">${ws.bounce}</b> (-35%伤害)</div>` : ''}
             ${ws.pierce > 0 && ws.pierce < 90 ? `<div>贯通：<b class="pos-txt">${ws.pierce}</b> (-15%伤害)</div>` : ''}
             ${ws.lifeStealPct > 0 ? `<div>生命窃取：<b class="pos-txt">${ws.lifeStealPct}%</b></div>` : ''}
-            <div style="color:#e5e7eb;margin-top:3px">${ws.def.note}</div>
+            <div style="color:${ws.isMythic ? '#ffd166' : '#e5e7eb'};font-weight:${ws.isMythic ? '800' : '400'};margin-top:3px">${ws.note}</div>
+            ${w.tier === 3 ? `<div class="gold-txt" style="margin-top:2px">觉醒预览：${ws.def.mythicNote}</div>` : ''}
             ${w.cursed ? `<div class="curse-line">+${w.curseVal} 诅咒</div>` : ''}
           </div>
           <div class="inspect-btns">
-            ${canCombine ? `<button id="btn-ins-combine" type="button" class="go-btn" style="padding:7px">合成升阶 → ${C.TIER_LABELS[w.tier + 1]}</button>` : ''}
+            ${awakenBtnHtml}
+            ${canCombine ? `<button id="btn-ins-combine" type="button" class="go-btn">合成升阶 → ${C.TIER_LABELS[w.tier + 1]}</button>` : ''}
             ${isEquipped && p.weapons.length > 1 ? `<button id="btn-ins-recycle" type="button" class="act-btn">回收 (+${ws.recycleVal})</button>` : ''}
             <button id="btn-ins-close" type="button" class="act-btn">取消</button>
           </div>
@@ -512,6 +611,21 @@ window.MG = window.MG || {};
       const box = this.els['inspect-content'];
       box.innerHTML = this.buildWeaponInspectHtml(p, w, true, slotIdx);
       R.renderIconCanvas(box.querySelector('.inspect-icon'), 'weapon', w.id, w.tier, w.cursed);
+
+      const btnAwaken = document.getElementById('btn-ins-awaken');
+      if (btnAwaken) {
+        btnAwaken.addEventListener('click', () => {
+          const info = E.getAwakenInfo(p, w);
+          if (!info || !info.ready) return;
+          MG.Audio.levelUp();
+          p.coins -= info.cost;
+          w.tier = 4;
+          w.paidCost = (w.paidCost || 40) + info.cost;
+          E.recalcStats(p);
+          this.closeInspect();
+          this.renderShop();
+        });
+      }
 
       const btnComb = document.getElementById('btn-ins-combine');
       if (btnComb) {
@@ -617,17 +731,18 @@ window.MG = window.MG || {};
     loadBest() {
       try {
         const raw = localStorage.getItem(BEST_KEY);
-        return raw ? JSON.parse(raw) : { wave: 0, kills: 0 };
+        return raw ? JSON.parse(raw) : { wave: 0, kills: 0, danger: 1 };
       } catch (e) {
-        return { wave: 0, kills: 0 };
+        return { wave: 0, kills: 0, danger: 1 };
       }
     },
 
-    saveBest(wave, kills) {
+    saveBest(wave, kills, danger) {
       const prev = this.loadBest();
       const next = {
         wave: Math.max(prev.wave, wave),
         kills: Math.max(prev.kills, kills),
+        danger: Math.max(prev.danger || 1, danger || 1),
       };
       try { localStorage.setItem(BEST_KEY, JSON.stringify(next)); } catch (e) {}
       this.refreshBest();
@@ -635,27 +750,27 @@ window.MG = window.MG || {};
 
     refreshBest() {
       const b = this.loadBest();
-      this.els['best-record'].textContent = b.wave > 0 ? `最高记录：第 ${b.wave} 波 · 击毁 ${b.kills}` : '';
+      this.els['best-record'].textContent = b.wave > 0 ? `最高记录：危险${b.danger || 1} · 第 ${b.wave} 波 · 击毁 ${b.kills}` : '';
     },
 
     showGameOver(victory) {
       const g = this.game;
       const p = g.player;
-      this.saveBest(g.wave, g.kills);
-      this.els['gameover-title'].textContent = victory ? '第 20 波突围成功！' : '机体损毁';
+      this.saveBest(g.wave, g.kills, g.danger.lv);
+      this.els['gameover-title'].textContent = victory ? `危险 ${g.danger.lv} · 第 20 波突围成功！` : '机体损毁';
       this.els['gameover-title'].style.color = victory ? '#4ee46e' : '#ff5c5c';
       this.els['gameover-sub'].textContent = victory
-        ? '你已击败终极领主铁幕巨兽！可继续挑战高倍膨胀的无尽波次。'
-        : `倒在了第 ${g.wave} 波 · ${g.world.biome.name}`;
+        ? '你已摧毁终极领主铁幕利维坦！可继续进入超高强度的无尽深渊波次。'
+        : `危险 ${g.danger.lv} · 倒在了第 ${g.wave} 波（${g.world.biome.name}）`;
       this.els['btn-endless'].classList.toggle('hidden', !victory);
 
       this.els['gameover-stats'].innerHTML = `
-        <div class="summary-item"><label>到达波次</label><b>第 ${g.wave} 波</b></div>
+        <div class="summary-item"><label>危险 / 波次</label><b>D${g.danger.lv} · 第${g.wave}波</b></div>
         <div class="summary-item"><label>总击毁敌军</label><b>${g.kills}</b></div>
         <div class="summary-item"><label>机体等级</label><b>LV.${p.level}</b></div>
         <div class="summary-item"><label>累计伤害</label><b>${Math.round(g.totalDamage).toLocaleString()}</b></div>
-        <div class="summary-item"><label>当前收获</label><b>${Math.round(p.stats.harvest || 0)}</b></div>
-        <div class="summary-item"><label>诅咒侵蚀</label><b style="color:#c084fc">${Math.round(p.stats.curse || 0)}</b></div>
+        <div class="summary-item"><label>极限闪避</label><b style="color:#ffd166">${g.perfectCount || 0} 次</b></div>
+        <div class="summary-item"><label>神话武器</label><b style="color:#ffd166">${p.weapons.filter((w) => w.tier >= 4).length} 把</b></div>
       `;
       this.setMode('gameover');
     },
@@ -692,8 +807,12 @@ window.MG = window.MG || {};
       this.els['xp-fill'].style.width = `${xpPct}%`;
       this.els['lvl-text'].textContent = `LV.${p.level}${p.pendingLevelUps > 0 ? ' (+' + p.pendingLevelUps + ')' : ''}`;
       this.els['coin-text'].textContent = p.coins;
-      this.els['bag-text'].classList.toggle('hidden', p.baggedCoins <= 0);
-      if (p.baggedCoins > 0) this.els['bag-text'].textContent = `+${p.baggedCoins} 储蓄`;
+
+      this.els['crate-badge'].classList.toggle('hidden', p.pendingCrates <= 0);
+      if (p.pendingCrates > 0) this.els['crate-badge'].textContent = `宝箱 ×${p.pendingCrates}`;
+
+      this.els['buff-badge'].classList.toggle('hidden', p.perfectBuffTimer <= 0);
+      if (p.perfectBuffTimer > 0) this.els['buff-badge'].textContent = `⚡狂热 ${p.perfectBuffTimer.toFixed(1)}s`;
 
       this.els['wave-label'].textContent = `第 ${g.wave} 波`;
       const sec = Math.max(0, Math.ceil(g.waveTimer));
@@ -702,6 +821,8 @@ window.MG = window.MG || {};
 
       this.els['pc-dash-cd'].textContent = p.dashRecharge > 0.05 ? `${p.dashRecharge.toFixed(1)}s` : '就绪';
       this.els['pc-skill-cd'].textContent = p.skillTimer > 0.05 ? `${p.skillTimer.toFixed(1)}s` : '就绪';
+      const ultPct = U.clamp(Math.floor(p.ultCharge), 0, 100);
+      this.els['pc-ult-cd'].textContent = ultPct >= 100 ? '★就绪' : `${ultPct}%`;
 
       const dmgAlpha = hpPct < 32 ? (1 - hpPct / 32) * 0.65 : 0;
       const vig = this.els['damage-vignette'];
@@ -711,10 +832,30 @@ window.MG = window.MG || {};
 
       if (g.activeBoss && g.activeBoss.hp > 0) {
         this.els['boss-hud'].classList.remove('hidden');
-        this.els['boss-name'].textContent = g.activeBoss.name;
+        this.els['boss-name'].textContent = g.activeBoss.name + (g.activeBoss.enraged ? ' [狂暴]' : '');
         this.els['boss-hp-fill'].style.width = `${U.clamp((g.activeBoss.hp / g.activeBoss.maxHp) * 100, 0, 100)}%`;
       } else {
         this.els['boss-hud'].classList.add('hidden');
+      }
+
+      // 战中动态事件 HUD（超载信标圈 或 赏金盗宝机）
+      const lootDrone = g.enemies.find((e) => e.type === 'loot_drone');
+      if (g.beacon) {
+        const pct = U.clamp((g.beacon.progress / g.beacon.need) * 100, 0, 100);
+        this.els['event-hud'].classList.remove('hidden');
+        this.els['event-label'].textContent = g.beacon.inside
+          ? `⚡ 超载信标充能中 ${Math.floor(pct)}%`
+          : `⚡ 踏入超载信标圈夺取空投箱 (${Math.ceil(g.beacon.life)}s)`;
+        this.els['event-bar-fill'].style.width = `${pct}%`;
+        this.els['event-bar-fill'].style.background = '#4cd4f0';
+      } else if (lootDrone) {
+        const pct = U.clamp((lootDrone.fleeLife / 9.5) * 100, 0, 100);
+        this.els['event-hud'].classList.remove('hidden');
+        this.els['event-label'].textContent = `💰 击毁赏金盗宝机！逃离倒计时 ${lootDrone.fleeLife.toFixed(1)}s`;
+        this.els['event-bar-fill'].style.width = `${pct}%`;
+        this.els['event-bar-fill'].style.background = '#ffd166';
+      } else {
+        this.els['event-hud'].classList.add('hidden');
       }
 
       if (MG.Touch) MG.Touch.updateHud();

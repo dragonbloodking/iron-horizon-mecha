@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <title>铁骸无界</title>
+  <title>铁骸无界 v3.3</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -20,13 +20,13 @@
   <div id="damage-vignette" class="vignette hidden"></div>
   <div id="emp-flash" class="screen-flash hidden"></div>
 
-  <!-- 战斗内极简高可读 HUD（无多余杂项，视野通透） -->
+  <!-- 战斗内高对比 HUD -->
   <header id="hud" class="hidden">
     <div class="hud-left">
       <div class="hp-bar-box">
         <div id="hp-ghost" class="hp-ghost"></div>
         <div id="hp-fill" class="hp-fill"></div>
-        <span id="hp-text" class="bar-num">32 / 32</span>
+        <span id="hp-text" class="bar-num">34 / 34</span>
       </div>
       <div class="xp-bar-box">
         <div id="xp-fill" class="xp-fill"></div>
@@ -34,18 +34,30 @@
       </div>
       <div class="coin-row">
         <span class="coin-dot"></span>
-        <b id="coin-text">30</b>
-        <span id="bag-text" class="bag-badge hidden">+0 储蓄</span>
+        <b id="coin-text">25</b>
+        <span id="crate-badge" class="crate-badge hidden">宝箱 ×1</span>
+        <span id="buff-badge" class="buff-badge hidden">⚡狂热</span>
       </div>
     </div>
 
     <div class="hud-center">
-      <div id="wave-label" class="wave-title">第 1 波</div>
+      <div class="wave-head-row">
+        <span id="danger-badge" class="danger-hud-tag">危险 1</span>
+        <div id="wave-label" class="wave-title">第 1 波</div>
+      </div>
       <div id="timer-text" class="wave-timer">20</div>
+
       <div id="boss-hud" class="boss-hp-wrap hidden">
         <div id="boss-name" class="boss-name">精英</div>
         <div class="boss-hp-box">
           <div id="boss-hp-fill" class="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <div id="event-hud" class="event-hud hidden">
+        <div id="event-label" class="event-label">⚡ 超载信标已降落</div>
+        <div class="event-bar-box">
+          <div id="event-bar-fill" class="event-bar-fill"></div>
         </div>
       </div>
     </div>
@@ -54,17 +66,20 @@
       <button id="btn-pause" type="button" class="pause-btn" title="暂停 (Esc)">❚❚</button>
     </div>
 
-    <!-- PC 底部轻量技能提示（触屏模式自动隐藏） -->
+    <!-- PC 底部技能提示（触屏模式自动隐藏） -->
     <div class="pc-skill-bar">
       <div class="pc-pill" id="pc-dash-pill">
-        <kbd>Space</kbd> 冲刺 <b id="pc-dash-cd"></b>
+        <kbd>Space</kbd> 冲刺 <b id="pc-dash-cd">就绪</b>
       </div>
       <div class="pc-pill" id="pc-skill-pill">
-        <kbd>Q</kbd> <span id="pc-skill-name">机体技</span> <b id="pc-skill-cd"></b>
+        <kbd>Q</kbd> <span id="pc-skill-name">过载</span> <b id="pc-skill-cd">就绪</b>
+      </div>
+      <div class="pc-pill" id="pc-ult-pill">
+        <kbd>R</kbd> <span id="pc-ult-name">必杀</span> <b id="pc-ult-cd">35%</b>
       </div>
     </div>
 
-    <!-- 移动端人体工学极简触控：左半屏悬浮移动摇杆 + 右下双大圆键（6把武器自动瞄准开火） -->
+    <!-- 移动端大尺寸人体工学触控：左侧大行程悬浮摇杆 + 右下扇形三大圆键 -->
     <div id="touch-controls" class="touch-controls hidden">
       <div id="joy-move-zone" class="joy-zone">
         <div id="joy-move-base" class="joy-base">
@@ -72,13 +87,18 @@
         </div>
       </div>
 
-      <div class="touch-right-arc">
+      <div class="touch-right-cluster">
+        <button id="tbtn-ult" type="button" class="tbtn tbtn-ult">
+          <div id="tult-fill" class="tult-fill"></div>
+          <span class="tbtn-lbl">必杀</span>
+          <b id="tcd-ult" class="tcd">35%</b>
+        </button>
         <button id="tbtn-skill" type="button" class="tbtn tbtn-skill">
-          <span id="tname-skill">过载</span>
+          <span id="tname-skill" class="tbtn-lbl">过载</span>
           <b id="tcd-skill" class="tcd"></b>
         </button>
         <button id="tbtn-dash" type="button" class="tbtn tbtn-dash">
-          <span>冲刺</span>
+          <span class="tbtn-lbl">冲刺</span>
           <b id="tcd-dash" class="tcd"></b>
         </button>
       </div>
@@ -87,29 +107,50 @@
     <div id="toast" class="toast hidden"></div>
   </header>
 
-  <!-- 1. 选机甲主界面（实时动态机甲展示） -->
+  <!-- 1. 选机甲与危险等级主界面 -->
   <section id="title-screen" class="screen">
     <div class="hangar-box">
       <div class="hangar-header">
-        <div>
+        <div class="title-block">
           <h1 class="game-title">铁骸<span>无界</span></h1>
-          <p class="game-sub">机甲幸存者竞技场 · 挂载 6 把武器迎战 20 波敌潮</p>
+          <p class="game-sub">机甲竞技场 · 极限闪避 · 争夺超载信标 · 神话武器觉醒</p>
         </div>
         <div id="best-record" class="best-tag"></div>
+      </div>
+
+      <!-- 危险等级 1 ~ 5 选择条 -->
+      <div class="danger-bar">
+        <div id="danger-pills" class="danger-pills"></div>
+        <div id="danger-desc" class="danger-desc">标准作战：适合熟悉机甲操控与商店羁绊</div>
       </div>
 
       <div id="chassis-grid" class="chassis-grid"></div>
 
       <div class="hangar-footer">
         <div class="ctrl-tip" id="ctrl-tip">
-          自动索敌开火 · 走位拾取绿色合金 · 每波结束逛商店凑羁绊升阶武器
+          合金超时会闪烁消失，积极走位抢夺信标空投箱 · 贴弹冲刺触发【极限闪避】狂热与大招充能
         </div>
-        <button id="btn-deploy" type="button" class="go-btn">开始出击</button>
+        <button id="btn-deploy" type="button" class="go-btn deploy-btn">开始出击</button>
       </div>
     </div>
   </section>
 
-  <!-- 2. 波次结算升级选属性界面 -->
+  <!-- 2. 波末战利品军械宝箱开启界面 -->
+  <section id="crate-screen" class="screen modal-bg hidden">
+    <div class="crate-box">
+      <div class="crate-header">
+        <h2 id="crate-title">发现战利品军械箱！</h2>
+        <div class="coin-pill"><span class="coin-dot"></span><b id="crate-coins">0</b></div>
+      </div>
+      <div id="crate-card-wrap" class="crate-card-wrap"></div>
+      <div class="crate-actions">
+        <button id="btn-crate-take" type="button" class="go-btn">免费收下道具</button>
+        <button id="btn-crate-sell" type="button" class="act-btn crate-sell-btn">折算合金 (+15)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 波次结算升级选属性界面 -->
   <section id="levelup-screen" class="screen modal-bg hidden">
     <div class="levelup-box">
       <div class="shop-top-bar">
@@ -123,10 +164,9 @@
     </div>
   </section>
 
-  <!-- 3. 《土豆兄弟》式波次军械商店界面 -->
+  <!-- 4. 《土豆兄弟》式波次军械商店界面 -->
   <section id="shop-screen" class="screen shop-bg hidden">
     <div class="shop-layout">
-      <!-- 左侧：商店货架 + 已装备武器 & 道具栏 -->
       <div class="shop-main">
         <div class="shop-top-bar">
           <div class="shop-wave-title">
@@ -141,13 +181,11 @@
           </div>
         </div>
 
-        <!-- 4 格商品货架 -->
         <div id="shop-offers" class="shop-offers"></div>
 
-        <!-- 底部已装备武器 (6槽) + 已拥有道具 -->
         <div class="shop-bottom-decks">
           <div class="deck-box weapons-deck-box">
-            <div class="deck-title"><span>武器 (<span id="weapon-count-txt">2/6</span>)</span><small>点击查看伤害/合成/回收</small></div>
+            <div class="deck-title"><span>武器 (<span id="weapon-count-txt">2/6</span>)</span><small>点击合成 / ★神话觉醒 / 回收</small></div>
             <div id="shop-weapons-grid" class="tile-row"></div>
           </div>
           <div class="deck-box items-deck-box">
@@ -157,7 +195,6 @@
         </div>
       </div>
 
-      <!-- 右侧：主要/次要属性面板 + 精英预告 + 出发按钮 -->
       <aside class="shop-side">
         <div class="stats-panel">
           <div class="stats-tabs">
@@ -179,12 +216,12 @@
     </div>
   </section>
 
-  <!-- 4. 武器/道具详情浮层弹窗（1:1 还原截图属性面板、套装羁绊、上波伤害、合成与回收） -->
+  <!-- 5. 武器/道具详情浮层弹窗（含套装羁绊、上波伤害、合成与 ★神话觉醒） -->
   <section id="inspect-modal" class="screen modal-bg hidden">
     <div id="inspect-content" class="inspect-wrap"></div>
   </section>
 
-  <!-- 5. 暂停面板（内置属性与装备总览 + 音效/触控开关） -->
+  <!-- 6. 暂停面板 -->
   <section id="pause-screen" class="screen modal-bg hidden">
     <div class="pause-box">
       <div class="pause-header">
@@ -203,7 +240,7 @@
     </div>
   </section>
 
-  <!-- 6. 结算画面（胜利通关可继续无尽模式 / 战败重开） -->
+  <!-- 7. 结算画面 -->
   <section id="gameover-screen" class="screen modal-bg hidden">
     <div class="pause-box">
       <h2 id="gameover-title">机体损毁</h2>

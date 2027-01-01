@@ -13,13 +13,19 @@ window.MG = window.MG || {};
     moveId: null,
     moveOx: 0,
     moveOy: 0,
-    maxR: 50,
+    maxR: 58,
     els: {},
 
     detectTouchDevice() {
       if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
       if (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) return true;
       return 'ontouchstart' in window;
+    },
+
+    vibrate(ms = 16) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(ms);
+      } catch (e) {}
     },
 
     init(game) {
@@ -30,7 +36,8 @@ window.MG = window.MG || {};
       const ids = [
         'touch-controls',
         'joy-move-zone', 'joy-move-base', 'joy-move-knob',
-        'tbtn-dash', 'tbtn-skill', 'tcd-dash', 'tcd-skill', 'tname-skill',
+        'tbtn-dash', 'tbtn-skill', 'tbtn-ult',
+        'tcd-dash', 'tcd-skill', 'tcd-ult', 'tname-skill', 'tult-fill',
         'rotate-overlay', 'btn-dismiss-rotate',
       ];
       ids.forEach((id) => { this.els[id] = document.getElementById(id); });
@@ -63,6 +70,9 @@ window.MG = window.MG || {};
       });
       this.bindBtn(this.els['tbtn-skill'], () => {
         if (this.game.mode === 'playing') this.game.trySkill();
+      });
+      this.bindBtn(this.els['tbtn-ult'], () => {
+        if (this.game.mode === 'playing') this.game.tryUlt();
       });
 
       this.updateVisibility();
@@ -112,8 +122,8 @@ window.MG = window.MG || {};
         if (this.game.mode !== 'playing') return;
         MG.Audio.init();
         const rect = zone.getBoundingClientRect();
-        const ox = U.clamp(cx - rect.left, 64, rect.width - 64);
-        const oy = U.clamp(cy - rect.top, 64, rect.height - 64);
+        const ox = U.clamp(cx - rect.left, 72, rect.width - 72);
+        const oy = U.clamp(cy - rect.top, 72, rect.height - 72);
         base.style.left = `${ox}px`;
         base.style.top = `${oy}px`;
         base.classList.add('active');
@@ -133,7 +143,7 @@ window.MG = window.MG || {};
           dx = (dx / d) * this.maxR;
           dy = (dy / d) * this.maxR;
         }
-        const dead = 0.1;
+        const dead = 0.09;
         this.moveX = d / this.maxR > dead ? dx / this.maxR : 0;
         this.moveY = d / this.maxR > dead ? dy / this.maxR : 0;
         knob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -184,6 +194,7 @@ window.MG = window.MG || {};
         e.preventDefault();
         e.stopPropagation();
         MG.Audio.init();
+        this.vibrate(14);
         btn.classList.add('pressed');
         action();
       };
@@ -207,6 +218,17 @@ window.MG = window.MG || {};
       };
       setCd(this.els['tbtn-dash'], this.els['tcd-dash'], p.dashRecharge);
       setCd(this.els['tbtn-skill'], this.els['tcd-skill'], p.skillTimer);
+
+      const ultBtn = this.els['tbtn-ult'];
+      const ultCd = this.els['tcd-ult'];
+      const ultFill = this.els['tult-fill'];
+      if (ultBtn && ultCd && ultFill) {
+        const pct = U.clamp(Math.floor(p.ultCharge), 0, 100);
+        const ready = pct >= 100;
+        ultBtn.classList.toggle('ult-ready', ready);
+        ultFill.style.height = `${pct}%`;
+        ultCd.textContent = ready ? '' : `${pct}%`;
+      }
     },
   };
 

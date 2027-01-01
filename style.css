@@ -64,7 +64,7 @@ html, body {
   background: rgba(110, 230, 255, 0.35);
 }
 
-/* 荧光绿合金图标（对标《土豆兄弟》材料图标） */
+/* 荧光绿合金图标 */
 .coin-dot, .coin-inline {
   display: inline-block;
   width: 13px;
@@ -83,7 +83,7 @@ html, body {
   margin-left: 3px;
 }
 
-/* ================= 战斗内极简 HUD ================= */
+/* ================= 战斗内高可读 HUD ================= */
 #hud {
   position: fixed;
   inset: 0;
@@ -94,8 +94,8 @@ html, body {
 .hud-left {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
-  left: max(14px, env(safe-area-inset-left));
-  width: 184px;
+  left: max(22px, calc(10px + env(safe-area-inset-left)));
+  width: 192px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -104,16 +104,16 @@ html, body {
 .hp-bar-box, .xp-bar-box {
   position: relative;
   width: 100%;
-  height: 22px;
+  height: 24px;
   background: #141519;
   border: 2.5px solid #101114;
-  outline: 1.5px solid rgba(255, 255, 255, 0.2);
+  outline: 1.5px solid rgba(255, 255, 255, 0.22);
   border-radius: 5px;
   overflow: hidden;
 }
 
 .xp-bar-box {
-  height: 17px;
+  height: 18px;
 }
 
 .hp-ghost {
@@ -143,14 +143,14 @@ html, body {
   justify-content: center;
   height: 100%;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 900;
   color: #fff;
   text-shadow: 0 1px 2px #000, 0 0 4px #000;
 }
 
 .xp-bar-box .bar-num {
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .coin-row {
@@ -159,20 +159,30 @@ html, body {
   gap: 6px;
   margin-top: 2px;
   font-family: var(--mono);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 900;
   color: #fff;
   text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85);
 }
 
-.bag-badge {
+.crate-badge, .buff-badge {
   font-size: 11px;
   font-family: var(--font);
+  font-weight: 900;
   padding: 1px 6px;
   border-radius: 4px;
-  background: #2b3024;
-  border: 1.5px solid #8cf565;
-  color: #b9ff99;
+}
+
+.crate-badge {
+  background: #3a2e16;
+  border: 1.5px solid #ffd166;
+  color: #ffe8a3;
+}
+
+.buff-badge {
+  background: #3b2a14;
+  border: 1.5px solid #ff9f43;
+  color: #ffd166;
 }
 
 .hud-center {
@@ -183,6 +193,22 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.wave-head-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.danger-hud-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #3b1e22;
+  border: 1.5px solid #ff5c5c;
+  color: #ffb3b3;
+  font-size: 11px;
+  font-weight: 900;
 }
 
 .wave-title {
@@ -206,14 +232,14 @@ html, body {
 }
 
 .boss-hp-wrap {
-  margin-top: 4px;
-  width: 240px;
+  margin-top: 3px;
+  width: 248px;
   text-align: center;
 }
 
 .boss-name {
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 11.5px;
+  font-weight: 900;
   color: #ffb3b3;
   text-shadow: 0 1px 3px #000;
   margin-bottom: 2px;
@@ -232,21 +258,54 @@ html, body {
   background: #ef4444;
 }
 
+/* 战中动态争夺目标提示条 */
+.event-hud {
+  margin-top: 4px;
+  min-width: 210px;
+  padding: 3px 10px 5px;
+  border-radius: 6px;
+  background: rgba(20, 22, 28, 0.88);
+  border: 2px solid #ffd166;
+  text-align: center;
+}
+
+.event-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #ffe8a3;
+  margin-bottom: 3px;
+}
+
+.event-bar-box {
+  height: 7px;
+  background: #111318;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid #3f4350;
+}
+
+.event-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #4cd4f0;
+  transition: width 0.08s linear;
+}
+
 .hud-right {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
+  right: max(16px, env(safe-area-inset-right));
   pointer-events: auto;
 }
 
 .pause-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: #23242a;
-  border: 2px solid #525663;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: rgba(28, 30, 38, 0.92);
+  border: 2.5px solid #6b7280;
   color: #fff;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 900;
   cursor: pointer;
 }
@@ -267,7 +326,7 @@ html, body {
 .pc-pill {
   padding: 5px 12px;
   border-radius: 6px;
-  background: rgba(24, 25, 30, 0.88);
+  background: rgba(24, 25, 30, 0.9);
   border: 2px solid #484b57;
   font-size: 12px;
   font-weight: 700;
@@ -288,7 +347,7 @@ kbd {
   font-size: 11px;
 }
 
-/* 移动端极简人体工学触控 */
+/* ================= 移动端大尺寸人体工学触控（全面放大热区！） ================= */
 body.touch-mode .pc-skill-bar {
   display: none;
 }
@@ -304,125 +363,201 @@ body.touch-mode .pc-skill-bar {
   position: fixed;
   left: 0;
   bottom: 0;
-  width: 46vw;
-  height: 76vh;
+  width: 48vw;
+  height: 82vh;
   pointer-events: auto;
   touch-action: none;
 }
 
 .joy-base {
   position: absolute;
-  left: max(88px, calc(66px + env(safe-area-inset-left)));
-  top: calc(100% - 86px - env(safe-area-inset-bottom));
-  width: 104px;
-  height: 104px;
+  left: max(106px, calc(76px + env(safe-area-inset-left)));
+  top: calc(100% - 96px - env(safe-area-inset-bottom));
+  width: 126px;
+  height: 126px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: rgba(24, 26, 32, 0.35);
-  border: 2.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(24, 26, 32, 0.42);
+  border: 3px solid rgba(255, 255, 255, 0.32);
   pointer-events: none;
-  opacity: 0.48;
+  opacity: 0.62;
   transition: opacity 0.12s;
 }
 
 .joy-base.active {
-  opacity: 0.92;
-  border-color: rgba(255, 255, 255, 0.65);
+  opacity: 0.95;
+  border-color: rgba(255, 255, 255, 0.78);
 }
 
 .joy-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 44px;
-  height: 44px;
-  margin-left: -22px;
-  margin-top: -22px;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  margin-top: -27px;
   border-radius: 50%;
-  background: #e5e7eb;
-  border: 3px solid #181a20;
+  background: #eef2f6;
+  border: 3.5px solid #181a20;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
 }
 
-.touch-right-arc {
+/* 右下拇指自然扇形按键簇：冲刺主大键锚定右下，机体技在左弧，必杀技在上弧 */
+.touch-right-cluster {
   position: fixed;
-  right: max(22px, calc(16px + env(safe-area-inset-right)));
-  bottom: max(20px, calc(14px + env(safe-area-inset-bottom)));
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  pointer-events: auto;
+  right: max(18px, calc(14px + env(safe-area-inset-right)));
+  bottom: max(16px, calc(12px + env(safe-area-inset-bottom)));
+  width: 186px;
+  height: 182px;
+  pointer-events: none;
 }
 
 .tbtn {
-  position: relative;
+  position: absolute;
   border-radius: 50%;
-  background: #23252d;
-  border: 3px solid #cbd5e1;
+  background: rgba(31, 34, 43, 0.9);
+  border: 3.5px solid #cbd5e1;
   color: #fff;
   font-family: var(--font);
   font-weight: 900;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.58);
+  pointer-events: auto;
   touch-action: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* 外扩隐形容错触控热区 */
+.tbtn::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.tbtn-lbl {
+  position: relative;
+  z-index: 2;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px #000;
 }
 
 .tbtn-dash {
-  width: 72px;
-  height: 72px;
-  font-size: 15px;
+  right: 2px;
+  bottom: 2px;
+  width: 88px;
+  height: 88px;
+  font-size: 17px;
   border-color: #67e8f9;
+  background: rgba(24, 44, 56, 0.92);
 }
 
 .tbtn-skill {
-  width: 56px;
-  height: 56px;
-  font-size: 12px;
-  margin-bottom: 24px;
+  left: 4px;
+  bottom: 12px;
+  width: 72px;
+  height: 72px;
+  font-size: 14.5px;
   border-color: #f7b93e;
+  background: rgba(46, 36, 22, 0.92);
+}
+
+.tbtn-ult {
+  right: 12px;
+  top: 2px;
+  width: 72px;
+  height: 72px;
+  font-size: 14.5px;
+  border-color: #7c8594;
+  background: rgba(30, 28, 36, 0.92);
+}
+
+.tult-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 35%;
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.55), rgba(245, 158, 11, 0.45));
+  z-index: 1;
+  transition: height 0.15s ease;
+}
+
+.tbtn-ult:not(.ult-ready) .tbtn-lbl {
+  opacity: 0.35;
+  font-size: 12px;
+  transform: translateY(-10px);
+}
+
+.tbtn-ult:not(.ult-ready) .tcd {
+  font-size: 14px;
+  transform: translateY(8px);
+  color: #fde68a;
+}
+
+.tbtn-ult.ult-ready {
+  border-color: #ffd166;
+  background: #593e12;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.8), 0 4px 12px rgba(0, 0, 0, 0.6);
+  animation: ultPulse 0.9s infinite alternate;
+}
+
+.tbtn-ult.ult-ready .tult-fill {
+  background: linear-gradient(180deg, rgba(255, 218, 106, 0.85), rgba(234, 138, 12, 0.85));
+}
+
+@keyframes ultPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
 }
 
 .tbtn.pressed {
-  transform: scale(0.92);
-  background: #353845;
+  transform: scale(0.92) !important;
+  filter: brightness(1.2);
 }
 
-.tbtn.cooling span {
-  opacity: 0.2;
+.tbtn.cooling .tbtn-lbl {
+  opacity: 0.18;
 }
 
 .tcd {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--mono);
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 900;
   color: #fff;
+  text-shadow: 0 1px 3px #000;
 }
 
 .toast {
   position: fixed;
-  bottom: 52px;
+  bottom: 54px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 6px 16px;
-  border-radius: 6px;
+  padding: 7px 16px;
+  border-radius: 7px;
   background: #23242a;
-  border: 2px solid #6b7280;
+  border: 2px solid #9ca3af;
   color: #fff;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 13.5px;
+  font-weight: 900;
   z-index: 20;
+  white-space: nowrap;
 }
 
 body.touch-mode .toast {
-  bottom: max(16px, env(safe-area-inset-bottom));
+  bottom: max(18px, env(safe-area-inset-bottom));
 }
 
-/* ================= 全屏面板通用（硬朗哑光，彻底去除 AI 玻璃霓虹风） ================= */
+/* ================= 全屏面板通用 ================= */
 .screen {
   position: fixed;
   inset: 0;
@@ -430,29 +565,32 @@ body.touch-mode .toast {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
 }
 
 .modal-bg {
-  background: rgba(12, 13, 16, 0.82);
+  background: rgba(12, 13, 16, 0.85);
 }
 
 .shop-bg {
   background: #17181d;
 }
 
-/* 按钮组件 */
 .go-btn {
-  padding: 11px 28px;
-  border-radius: 7px;
+  min-height: 44px;
+  padding: 10px 26px;
+  border-radius: 8px;
   border: 2.5px solid #111318;
   outline: 2px solid #f5f5f5;
-  background: #e8e8ec;
+  background: #ededf0;
   color: #141519;
   font-family: var(--font);
   font-size: 16px;
   font-weight: 900;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.1s, background 0.12s;
 }
 
@@ -461,16 +599,26 @@ body.touch-mode .toast {
   transform: translateY(-1px);
 }
 
+.awaken-btn {
+  background: linear-gradient(180deg, #ffe082, #f59e0b);
+  outline-color: #ffd166;
+  color: #1b1305;
+}
+
 .act-btn {
-  padding: 9px 16px;
-  border-radius: 7px;
-  border: 2px solid #525663;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 2px solid #5a5f6e;
   background: #282a32;
   color: #f3f4f6;
   font-family: var(--font);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .act-btn:hover {
@@ -479,8 +627,9 @@ body.touch-mode .toast {
 }
 
 .reroll-btn {
-  padding: 7px 14px;
-  border-radius: 7px;
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: 8px;
   border: 2px solid #6b7280;
   background: #2b2d36;
   color: #fff;
@@ -502,16 +651,16 @@ body.touch-mode .toast {
   border-color: #7f3535;
 }
 
-/* ================= 1. 选甲机库页 ================= */
+/* ================= 1. 选甲机库与危险等级选择页 ================= */
 .hangar-box {
-  width: min(980px, 100%);
+  width: min(1000px, 100%);
   background: var(--card);
   border: 2.5px solid var(--border);
   border-radius: 10px;
-  padding: 18px 22px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .hangar-header {
@@ -522,7 +671,7 @@ body.touch-mode .toast {
 }
 
 .game-title {
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 900;
   letter-spacing: 0.04em;
 }
@@ -532,15 +681,58 @@ body.touch-mode .toast {
 }
 
 .game-sub {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
   margin-top: 2px;
 }
 
 .best-tag {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--gold);
+}
+
+/* 危险 1 ~ 5 难度胶囊条 */
+.danger-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--card-dark);
+  border: 2px solid #383b46;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.danger-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.danger-pill {
+  min-height: 34px;
+  padding: 5px 13px;
+  border-radius: 6px;
+  border: 2px solid #484b57;
+  background: #23252e;
+  color: #cbd5e1;
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.danger-pill.active {
+  background: #4b1d22;
+  border-color: #ff5c5c;
+  color: #fff;
+}
+
+.danger-desc {
+  font-size: 12px;
+  color: #e5e7eb;
+  font-weight: 700;
+  text-align: right;
 }
 
 .chassis-grid {
@@ -559,7 +751,7 @@ body.touch-mode .toast {
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .chassis-card:hover {
@@ -574,7 +766,7 @@ body.touch-mode .toast {
 .chassis-preview {
   display: block;
   width: 100%;
-  height: 96px;
+  height: 88px;
   border-radius: 6px;
   border: 1.5px solid #323540;
 }
@@ -597,7 +789,7 @@ body.touch-mode .toast {
 
 .trait-list {
   font-size: 11px;
-  line-height: 1.42;
+  line-height: 1.4;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -606,12 +798,13 @@ body.touch-mode .toast {
 
 .pos-txt { color: var(--green); font-weight: 700; }
 .neg-txt { color: var(--red); font-weight: 700; }
+.gold-txt { color: #ffd166; font-weight: 800; }
 
 .chassis-skill-line {
   font-size: 11px;
   color: #d1d5db;
   border-top: 1px solid #323540;
-  padding-top: 5px;
+  padding-top: 4px;
 }
 
 .hangar-footer {
@@ -626,9 +819,53 @@ body.touch-mode .toast {
   color: var(--muted);
 }
 
-/* ================= 2. 升级 4 选 1 属性卡 ================= */
+/* ================= 2. 战利品军械宝箱弹窗 ================= */
+.crate-box {
+  width: min(460px, 100%);
+  background: var(--card);
+  border: 3px solid #ffd166;
+  border-radius: 10px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.crate-header h2 {
+  font-size: 20px;
+  color: #ffd166;
+}
+
+.crate-card-wrap {
+  background: var(--card-dark);
+  border: 2.5px solid #525663;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crate-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+}
+
+.crate-sell-btn {
+  border-color: #4ee46e;
+  color: #a7f3d0;
+}
+
+/* ================= 3. 升级 4 选 1 属性卡 ================= */
 .levelup-box {
-  width: min(860px, 100%);
+  width: min(880px, 100%);
   background: var(--card);
   border: 2.5px solid var(--border);
   border-radius: 10px;
@@ -648,13 +885,14 @@ body.touch-mode .toast {
   background: var(--card-dark);
   border: 2.5px solid #525663;
   border-radius: 8px;
-  padding: 14px 12px;
+  padding: 15px 12px;
   color: var(--text);
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
+  min-height: 112px;
 }
 
 .lvl-card:hover {
@@ -669,38 +907,38 @@ body.touch-mode .toast {
 }
 
 .lvl-icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 6px;
   background: #2b2e38;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 19px;
+  font-size: 20px;
 }
 
 .lvl-name {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 900;
 }
 
 .lvl-tier {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
 }
 
 .lvl-gain {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 900;
   color: var(--green);
 }
 
-/* ================= 3. 《土豆兄弟》式军械商店 ================= */
+/* ================= 4. 《土豆兄弟》式军械商店 ================= */
 .shop-layout {
-  width: min(1140px, 100%);
-  height: min(640px, 100%);
+  width: min(1150px, 100%);
+  height: min(650px, 100%);
   display: grid;
-  grid-template-columns: 1fr 270px;
+  grid-template-columns: 1fr 272px;
   gap: 12px;
 }
 
@@ -735,7 +973,7 @@ body.touch-mode .toast {
 }
 
 .harvest-note {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--green);
 }
@@ -840,19 +1078,20 @@ body.touch-mode .toast {
 .shop-card-actions {
   display: grid;
   grid-template-columns: 1fr 1.35fr;
-  gap: 5px;
+  gap: 6px;
   margin-top: auto;
 }
 
 .lock-btn, .buy-btn {
+  min-height: 38px;
   padding: 6px 4px;
-  border-radius: 6px;
+  border-radius: 7px;
   border: 2px solid #4b505e;
   background: #1a1b20;
   color: #e5e7eb;
   font-family: var(--font);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 900;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -866,7 +1105,7 @@ body.touch-mode .toast {
 }
 
 .buy-btn {
-  background: #2c352d;
+  background: #253829;
   border-color: #4ee46e;
   color: #fff;
 }
@@ -904,12 +1143,12 @@ body.touch-mode .toast {
 .deck-title small {
   color: var(--muted);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .tile-row {
   display: flex;
-  gap: 6px;
+  gap: 7px;
   align-items: center;
 }
 
@@ -920,14 +1159,18 @@ body.touch-mode .toast {
 
 .inv-tile {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border-radius: 7px;
   border: 2.5px solid #4b505e;
   background: #18191f;
   cursor: pointer;
   flex-shrink: 0;
   overflow: hidden;
+}
+
+.inv-tile.mythic {
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.55);
 }
 
 .inv-tile.empty {
@@ -961,10 +1204,21 @@ body.touch-mode .toast {
   position: absolute;
   left: 2px;
   top: 2px;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--green);
+  border: 1.5px solid #111;
+}
+
+.tile-awaken-dot {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffd166;
   border: 1.5px solid #111;
 }
 
@@ -1001,17 +1255,18 @@ body.touch-mode .toast {
 
 .tab-btns {
   display: flex;
-  gap: 4px;
+  gap: 5px;
 }
 
 .tab-btn {
-  padding: 3px 9px;
-  border-radius: 5px;
-  border: 1.5px solid #484b57;
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 6px;
+  border: 1.5px solid #525663;
   background: #18191f;
   color: var(--muted);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -1095,21 +1350,21 @@ body.touch-mode .toast {
 
 .next-wave-btn {
   width: 100%;
-  padding: 12px;
+  min-height: 46px;
 }
 
-/* ================= 4. 详情检视弹窗（1:1 还原截图1/2/3） ================= */
+/* ================= 5. 详情检视弹窗 ================= */
 .inspect-wrap {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  max-width: 660px;
+  max-width: 670px;
   width: 100%;
   justify-content: center;
 }
 
 .inspect-card {
-  width: 300px;
+  width: 306px;
   background: #232228;
   border: 3px solid #cbd5e1;
   border-radius: 9px;
@@ -1151,7 +1406,7 @@ body.touch-mode .toast {
 
 .inspect-lines {
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.5;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1168,7 +1423,7 @@ body.touch-mode .toast {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 220px;
+  width: 224px;
 }
 
 .synergy-box, .dmg-report-box {
@@ -1186,7 +1441,7 @@ body.touch-mode .toast {
   margin-bottom: 4px;
 }
 
-/* ================= 5. 暂停与结算弹窗 ================= */
+/* ================= 6. 暂停与结算弹窗 ================= */
 .pause-box {
   width: min(560px, 100%);
   background: var(--card);
@@ -1288,76 +1543,123 @@ body.touch-mode .toast {
   }
 }
 
-/* ================= 手机横屏紧凑适配 (vivo X200s 800x360 等全面屏) ================= */
+/* ================= 手机横屏大触控优化 (vivo X200s 800x360 等全面屏) ================= */
 @media (max-height: 480px) {
-  .hangar-box { padding: 10px 14px; gap: 8px; }
-  .game-title { font-size: 23px; }
-  .game-sub { font-size: 11px; }
-  .chassis-grid { gap: 7px; }
-  .chassis-card { padding: 6px 7px; gap: 3px; }
-  .chassis-preview { height: 66px; }
+  .screen {
+    padding: 6px max(14px, env(safe-area-inset-right)) 6px max(22px, env(safe-area-inset-left));
+  }
+
+  /* 选甲页：一屏装下标题+危险1~5+四机甲+大出击键 */
+  .hangar-box { padding: 8px 12px; gap: 6px; }
+  .game-title { font-size: 21px; }
+  .game-sub { font-size: 10.5px; }
+  .danger-bar { padding: 4px 8px; }
+  .danger-pill { min-height: 30px; padding: 3px 10px; font-size: 11.5px; }
+  .danger-desc { font-size: 10.5px; }
+  .chassis-grid { gap: 6px; }
+  .chassis-card { padding: 5px 7px; gap: 3px; }
+  .chassis-preview { height: 56px; }
   .chassis-name { font-size: 13px; }
-  .chassis-sub { font-size: 10px; }
-  .trait-list { font-size: 9.5px; line-height: 1.3; }
-  .chassis-skill-line { font-size: 9.5px; padding-top: 3px; }
-  .go-btn { padding: 7px 18px; font-size: 14px; }
+  .chassis-sub { font-size: 9.5px; }
+  .trait-list { font-size: 9.5px; line-height: 1.25; }
+  .chassis-skill-line { font-size: 9.5px; padding-top: 2px; }
+  .go-btn { min-height: 40px; padding: 7px 20px; font-size: 14.5px; }
+  .deploy-btn { min-height: 42px; padding: 8px 24px; font-size: 15.5px; }
+  .act-btn { min-height: 36px; padding: 6px 13px; font-size: 12.5px; }
 
-  .hud-left { width: 148px; gap: 4px; }
-  .hp-bar-box { height: 18px; }
-  .xp-bar-box { height: 14px; }
-  .bar-num { font-size: 10.5px; }
-  .coin-row { font-size: 15px; }
-  .wave-title { font-size: 12px; }
+  /* 战斗内 HUD 与大尺寸摇杆/技能键 */
+  .hud-left { width: 156px; gap: 4px; top: 8px; }
+  .hp-bar-box { height: 19px; }
+  .xp-bar-box { height: 15px; }
+  .bar-num { font-size: 11px; }
+  .coin-row { font-size: 16px; }
+  .wave-title { font-size: 12.5px; }
   .wave-timer { font-size: 25px; }
-  .pause-btn { width: 34px; height: 34px; font-size: 12px; }
+  .event-hud { min-width: 186px; padding: 2px 8px 4px; margin-top: 2px; }
+  .event-label { font-size: 10.5px; }
+  .pause-btn { width: 44px; height: 44px; font-size: 15px; }
 
-  .tbtn-dash { width: 62px; height: 62px; font-size: 13px; }
-  .tbtn-skill { width: 48px; height: 48px; font-size: 11px; margin-bottom: 18px; }
+  /* 显著放大的手机右下三技能扇形按键 + 左侧大摇杆（相比 v3.2 面积增大近 80%！） */
+  .joy-base {
+    width: 122px;
+    height: 122px;
+    left: max(100px, calc(74px + env(safe-area-inset-left)));
+    top: calc(100% - 88px - env(safe-area-inset-bottom));
+  }
+  .joy-knob {
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+    margin-top: -26px;
+  }
+  .touch-right-cluster {
+    width: 178px;
+    height: 172px;
+    right: max(16px, calc(12px + env(safe-area-inset-right)));
+    bottom: max(12px, calc(10px + env(safe-area-inset-bottom)));
+  }
+  .tbtn-dash { width: 84px; height: 84px; font-size: 16.5px; }
+  .tbtn-skill { width: 68px; height: 68px; font-size: 14px; left: 2px; bottom: 10px; }
+  .tbtn-ult { width: 68px; height: 68px; font-size: 14px; right: 10px; top: 2px; }
 
-  /* 商店紧凑化：确保 800x360 一屏丝滑放满不溢出 */
+  /* 商店紧凑布局 + 大尺寸易点按钮（800x360 一屏全显且绝不误触） */
   .shop-layout {
-    grid-template-columns: 1fr 208px;
+    grid-template-columns: 1fr 212px;
     gap: 7px;
     height: 100%;
   }
-  .shop-main { gap: 6px; }
-  .shop-top-bar { padding: 5px 10px; }
-  .shop-top-bar h2 { font-size: 15px; }
-  .coin-pill { font-size: 14px; padding: 2px 8px; }
-  .reroll-btn { padding: 4px 10px; font-size: 12px; }
+  .shop-main { gap: 5px; }
+  .shop-top-bar { padding: 4px 10px; }
+  .shop-top-bar h2 { font-size: 14.5px; }
+  .harvest-note { font-size: 11px; }
+  .coin-pill { font-size: 14.5px; padding: 3px 8px; }
+  .reroll-btn { min-height: 34px; padding: 5px 12px; font-size: 12.5px; }
+
   .shop-offers { gap: 6px; }
   .shop-card { padding: 6px 7px; gap: 4px; }
   .icon-tile { width: 34px; height: 34px; }
   .shop-item-name { font-size: 11.5px; }
   .shop-item-tags { font-size: 9.5px; }
-  .shop-card-body { font-size: 10px; line-height: 1.3; }
-  .lock-btn, .buy-btn { padding: 4px 2px; font-size: 10.5px; }
+  .shop-card-body { font-size: 10px; line-height: 1.28; }
+  .lock-btn, .buy-btn { min-height: 33px; padding: 4px 3px; font-size: 11.5px; }
 
   .shop-bottom-decks { gap: 6px; }
   .deck-box { padding: 4px 7px; }
-  .deck-title { font-size: 10.5px; margin-bottom: 4px; }
+  .deck-title { font-size: 10.5px; margin-bottom: 3px; }
   .deck-title small { display: none; }
-  .inv-tile { width: 34px; height: 34px; }
+  .inv-tile { width: 38px; height: 38px; }
 
   .shop-side { gap: 5px; }
-  .stats-panel { padding: 6px 8px; }
+  .stats-panel { padding: 5px 8px; }
+  .stats-tabs { margin-bottom: 4px; }
   .stats-heading { font-size: 12.5px; }
-  .tab-btn { padding: 2px 7px; font-size: 10px; }
+  .tab-btn { min-height: 28px; padding: 3px 10px; font-size: 11px; }
   .stat-row { font-size: 10.5px; padding: 1px 2px; }
   .elite-forecast { padding: 4px 7px; font-size: 9.5px; }
   .skull-badge { padding: 1px 5px; font-size: 9.5px; }
-  .next-wave-btn { padding: 7px; font-size: 13px; }
+  .next-wave-btn { min-height: 40px; padding: 7px; font-size: 14px; }
 
+  /* 宝箱与升级卡弹窗 */
+  .crate-box { padding: 11px 14px; gap: 8px; }
+  .crate-header h2 { font-size: 16.5px; }
   .levelup-box { padding: 10px 14px; gap: 8px; }
-  .lvl-card { padding: 9px; gap: 5px; }
-  .lvl-icon { width: 28px; height: 28px; font-size: 15px; }
-  .lvl-name { font-size: 12px; }
-  .lvl-gain { font-size: 13px; }
+  .lvl-card { padding: 10px; gap: 6px; min-height: 96px; }
+  .lvl-icon { width: 30px; height: 30px; font-size: 16px; }
+  .lvl-name { font-size: 12.5px; }
+  .lvl-gain { font-size: 13.5px; }
 
-  .inspect-card { width: 256px; padding: 10px; gap: 6px; }
-  .inspect-icon { width: 44px; height: 44px; }
-  .inspect-name { font-size: 15px; }
-  .inspect-lines { font-size: 11px; line-height: 1.4; }
-  .inspect-side { width: 195px; gap: 6px; }
-  .synergy-box, .dmg-report-box { padding: 7px 9px; font-size: 10.5px; }
+  /* 武器/道具检视弹窗：保证带合成+神话觉醒按钮也在 360px 高度内清爽展示 */
+  .inspect-card { width: 266px; padding: 9px 11px; gap: 5px; max-height: 344px; overflow-y: auto; }
+  .inspect-icon { width: 42px; height: 42px; }
+  .inspect-name { font-size: 14.5px; }
+  .inspect-tags { font-size: 11px; }
+  .inspect-lines { font-size: 10.5px; line-height: 1.35; }
+  .inspect-btns { gap: 4px; }
+  .inspect-btns .go-btn, .inspect-btns .act-btn { min-height: 33px; padding: 5px 10px; font-size: 12px; }
+  .inspect-side { width: 198px; gap: 5px; max-height: 344px; overflow-y: auto; }
+  .synergy-box, .dmg-report-box { padding: 6px 9px; font-size: 10.5px; line-height: 1.35; }
+  .synergy-title { font-size: 12px; margin-bottom: 2px; }
+
+  .pause-box { padding: 10px 14px; gap: 7px; }
+  .pause-stats-grid { max-height: 155px; padding: 7px 10px; font-size: 11px; }
 }
